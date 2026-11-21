@@ -233,23 +233,28 @@ int32_t HuksPluginLoader::UnLoadPlugins(const struct HksProcessInfo &info, const
 extern "C" {
 
 void ReportUKeyKeyEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet)
+    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
+    uint32_t alg, uint32_t purpose)
 {
     (void)eventId;
     (void)errInfo;
     (void)processInfo;
     (void)paramSet;
+    (void)alg;
+    (void)purpose;
 }
 
 void ReportUKeySessionEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
     const struct HksBlob *handle, const struct HksProcessInfo *processInfo,
-    const struct HksParamSet *paramSet)
+    const struct HksParamSet *paramSet, uint32_t alg, uint32_t purpose)
 {
     (void)eventId;
     (void)errInfo;
     (void)handle;
     (void)processInfo;
     (void)paramSet;
+    (void)alg;
+    (void)purpose;
 }
 
 void HksSendResponse(const uint8_t *context, int32_t result, const struct HksBlob *response)

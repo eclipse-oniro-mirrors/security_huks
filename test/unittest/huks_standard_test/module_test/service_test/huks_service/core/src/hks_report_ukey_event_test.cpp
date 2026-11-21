@@ -352,7 +352,7 @@ HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest007, TestSize.Level0)
 
 /**
  * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest008
- * @tc.desc: tdd, report event HKS_EVENT_UKSY_GET_REMOTE_PROPERTY
+ * @tc.desc: tdd, report event HKS_EVENT_UKEY_GET_REMOTE_PROPERTY
  * @tc.type: FUNC
  */
 HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest008, TestSize.Level0)

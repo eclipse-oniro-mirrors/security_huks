@@ -45,11 +45,14 @@
 #define FLAG_CALL_AUTH_UID    (1U << 12)
 
 // Compare type definitions
-#define COMPARE_RESOURCE_ID   1
-#define COMPARE_HANDLE        2
-#define COMPARE_PROPERTY_ID   3
-#define COMPARE_PROVIDER_NAME 4
-#define COMPARE_NONE          0
+#define COMPARE_NONE                   0
+#define COMPARE_RESOURCE_ID            1
+#define COMPARE_HANDLE                 2
+#define COMPARE_PROPERTY_ID            3
+#define COMPARE_PROVIDER_NAME          4
+#define COMPARE_RESOURCE_AND_OPERATION 5
+#define COMPARE_RESOURCE_AND_AUTH_UID  6
+#define COMPARE_RESOURCE_AND_STATE     7
 
 // Field type definitions
 #define FIELD_TYPE_BUFFER     1
@@ -77,8 +80,8 @@ static const FieldMapping FIELD_MAPPINGS[] = {
     {FLAG_EXTRA_DATA,       HKS_TAG_PARAM9_BUFFER,  "extraData",        FIELD_TYPE_BUFFER},
     {FLAG_PROPERTY_ID,      HKS_TAG_PARAM10_BUFFER, "property_id",      FIELD_TYPE_BUFFER},
     {FLAG_STATE,            HKS_TAG_PARAM0_INT32,   "state",            FIELD_TYPE_INT32},
-    {FLAG_OPERATION,        HKS_TAG_PARAM1_UINT32,  "operation",        FIELD_TYPE_UINT32},
-    {FLAG_CALL_AUTH_UID,    HKS_TAG_PARAM0_INT32,   "call_auth_uid",    FIELD_TYPE_INT32},
+    {FLAG_OPERATION,        HKS_TAG_PARAM11_UINT32, "operation",       FIELD_TYPE_UINT32},
+    {FLAG_CALL_AUTH_UID,    HKS_TAG_PARAM12_INT32,  "call_auth_uid",   FIELD_TYPE_INT32},
 };
 
 // Event configuration structure
@@ -91,20 +94,20 @@ typedef struct {
 // Event configuration table (18 events)
 static const UKeyEventConfig UKEY_EVENT_CONFIGS[] = {
     {HKS_EVENT_UKEY_REGISTER_PROVIDER,
-        FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME | FLAG_DETAIL_ERRCODE,
+        FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME | FLAG_DETAIL_ERRCODE | FLAG_OPERATION,
         COMPARE_NONE},
     {HKS_EVENT_UKEY_GET_AUTH_PIN_STATE,
         FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME |
         FLAG_DETAIL_ERRCODE | FLAG_STATE,
-        COMPARE_RESOURCE_ID},
+        COMPARE_RESOURCE_AND_STATE},
     {HKS_EVENT_UKEY_AUTH_PIN,
         FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME |
         FLAG_DETAIL_ERRCODE | FLAG_CALL_AUTH_UID,
-        COMPARE_RESOURCE_ID},
+        COMPARE_RESOURCE_AND_AUTH_UID},
     {HKS_EVENT_UKEY_OPERATE_REMOTE_HANDLE,
         FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME |
         FLAG_DETAIL_ERRCODE | FLAG_OPERATION,
-        COMPARE_RESOURCE_ID},
+        COMPARE_RESOURCE_AND_OPERATION},
     {HKS_EVENT_UKEY_EXPORT_PROVIDER_CERT,
         FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME | FLAG_DETAIL_ERRCODE | FLAG_PURPOSE,
         COMPARE_PROVIDER_NAME},
@@ -112,10 +115,10 @@ static const UKeyEventConfig UKEY_EVENT_CONFIGS[] = {
         FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME |
         FLAG_DETAIL_ERRCODE | FLAG_PURPOSE,
         COMPARE_RESOURCE_ID},
-    {HKS_EVENT_UKSY_GET_REMOTE_PROPERTY,
+    {HKS_EVENT_UKEY_GET_REMOTE_PROPERTY,
         FLAG_RESOURCE_ID | FLAG_PROPERTY_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME |
         FLAG_EXT_BUNDLE_NAME | FLAG_DETAIL_ERRCODE,
-        COMPARE_RESOURCE_ID},
+        COMPARE_PROPERTY_ID},
     {HKS_EVENT_UKEY_IMPORT_CERT,
         FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME |
         FLAG_DETAIL_ERRCODE,
@@ -126,12 +129,12 @@ static const UKeyEventConfig UKEY_EVENT_CONFIGS[] = {
         COMPARE_RESOURCE_ID},
     {HKS_EVENT_UKEY_CLEAR_PIN_STATE,
         FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME |
-        FLAG_DETAIL_ERRCODE,
-        COMPARE_RESOURCE_ID},
+        FLAG_DETAIL_ERRCODE | FLAG_CALL_AUTH_UID,
+        COMPARE_RESOURCE_AND_AUTH_UID},
     {HKS_EVENT_UKEY_INIT_SESSION,
         FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME |
         FLAG_ALG | FLAG_PURPOSE | FLAG_DETAIL_ERRCODE | FLAG_HANDLE | FLAG_EXTRA_DATA,
-        COMPARE_HANDLE},
+        COMPARE_RESOURCE_ID},
     {HKS_EVENT_UKEY_UPDATE_SESSION,
         FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME | FLAG_EXT_BUNDLE_NAME | FLAG_ALG |
         FLAG_PURPOSE | FLAG_DETAIL_ERRCODE | FLAG_HANDLE | FLAG_EXTRA_DATA,
@@ -159,6 +162,10 @@ static const UKeyEventConfig UKEY_EVENT_CONFIGS[] = {
     {HKS_EVENT_UKEY_SET_REMOTE_PROPERTY,
         FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME |
         FLAG_EXT_BUNDLE_NAME | FLAG_DETAIL_ERRCODE | FLAG_PROPERTY_ID,
+        COMPARE_PROPERTY_ID},
+    {HKS_EVENT_UKEY_QUERY_ABILITY_INFO,
+        FLAG_RESOURCE_ID | FLAG_PROVIDER_NAME | FLAG_ABILITY_NAME |
+        FLAG_EXT_BUNDLE_NAME | FLAG_DETAIL_ERRCODE,
         COMPARE_RESOURCE_ID},
 };
 
@@ -223,6 +230,9 @@ static void AddFieldParam(std::vector<struct HksParam>& params, const FieldMappi
         case FLAG_STATE:
             params.push_back({.tag = mapping->tag, .int32Param = ukeyInfo->state});
             break;
+        case FLAG_CALL_AUTH_UID:
+            params.push_back({.tag = mapping->tag, .int32Param = ukeyInfo->callAuthUid});
+            break;
     }
 }
 
@@ -243,6 +253,18 @@ static int32_t GenericAddUKeyParamSet(const struct UKeyInfo* ukeyInfo, uint32_t 
     return HksAddParams(reportParamSet, params.data(), params.size());
 }
 
+static int32_t CopyHandleFromParam(uint64_t *dst, const struct HksParam *param)
+{
+    HKS_IF_TRUE_LOGI_RETURN(dst == nullptr || param == nullptr, HKS_ERROR_NULL_POINTER, "has null pointer")
+    HKS_IF_TRUE_LOGI_RETURN(param->blob.size < sizeof(uint64_t) || param->blob.data == nullptr,
+        HKS_ERROR_INVALID_ARGUMENT, "invalid handle blob, size: %" LOG_PUBLIC "u", param->blob.size)
+    if (memcpy_s(dst, sizeof(uint64_t), param->blob.data, sizeof(uint64_t)) != EOK) {
+        HKS_LOG_E("memcpy_s handle failed");
+        return HKS_ERROR_INSUFFICIENT_MEMORY;
+    }
+    return HKS_SUCCESS;
+}
+
 // Helper: Extract field from ParamSet based on mapping
 static int32_t ExtractFieldFromParamSet(const struct HksParamSet *paramSetIn, struct HksEventInfo *eventInfo,
     const FieldMapping* mapping)
@@ -256,7 +278,7 @@ static int32_t ExtractFieldFromParamSet(const struct HksParamSet *paramSetIn, st
         case FLAG_PROVIDER_NAME: ret = CopyParamBlobData(&eventInfo->ukeyInfo.providerName, param); break;
         case FLAG_ABILITY_NAME: ret = CopyParamBlobData(&eventInfo->ukeyInfo.abilityName, param); break;
         case FLAG_EXT_BUNDLE_NAME: ret = CopyParamBlobData(&eventInfo->ukeyInfo.extBundleName, param); break;
-        case FLAG_HANDLE: ret = CopyParamBlobData(&eventInfo->ukeyInfo.extraData, param); break;
+        case FLAG_HANDLE: ret = CopyHandleFromParam(&eventInfo->ukeyInfo.handle, param); break;
         case FLAG_EXTRA_DATA: ret = CopyParamBlobData(&eventInfo->ukeyInfo.extraData, param); break;
         case FLAG_PROPERTY_ID: ret = CopyParamBlobData(&eventInfo->ukeyInfo.propertyId, param); break;
         case FLAG_ALG: eventInfo->ukeyInfo.alg = param->uint32Param; break;
@@ -322,9 +344,7 @@ static bool GenericEventInfoEqual(const struct HksEventInfo *eventInfo1,
             return strcmp(eventInfo1->ukeyInfo.resourceId, eventInfo2->ukeyInfo.resourceId) == 0;
 
         case COMPARE_HANDLE:
-            HKS_IF_TRUE_RETURN(eventInfo1->ukeyInfo.extraData == nullptr ||
-                eventInfo2->ukeyInfo.extraData == nullptr, false)
-            return strcmp(eventInfo1->ukeyInfo.extraData, eventInfo2->ukeyInfo.extraData) == 0;
+            return eventInfo1->ukeyInfo.handle == eventInfo2->ukeyInfo.handle;
 
         case COMPARE_PROPERTY_ID:
             HKS_IF_TRUE_RETURN(eventInfo1->ukeyInfo.resourceId == nullptr ||
@@ -338,6 +358,24 @@ static bool GenericEventInfoEqual(const struct HksEventInfo *eventInfo1,
             HKS_IF_TRUE_RETURN(eventInfo1->ukeyInfo.providerName == nullptr ||
                 eventInfo2->ukeyInfo.providerName == nullptr, false)
             return strcmp(eventInfo1->ukeyInfo.providerName, eventInfo2->ukeyInfo.providerName) == 0;
+
+        case COMPARE_RESOURCE_AND_OPERATION:
+            HKS_IF_TRUE_RETURN(eventInfo1->ukeyInfo.resourceId == nullptr ||
+                eventInfo2->ukeyInfo.resourceId == nullptr, false)
+            return strcmp(eventInfo1->ukeyInfo.resourceId, eventInfo2->ukeyInfo.resourceId) == 0 &&
+                eventInfo1->ukeyInfo.operation == eventInfo2->ukeyInfo.operation;
+
+        case COMPARE_RESOURCE_AND_AUTH_UID:
+            HKS_IF_TRUE_RETURN(eventInfo1->ukeyInfo.resourceId == nullptr ||
+                eventInfo2->ukeyInfo.resourceId == nullptr, false)
+            return strcmp(eventInfo1->ukeyInfo.resourceId, eventInfo2->ukeyInfo.resourceId) == 0 &&
+                eventInfo1->ukeyInfo.callAuthUid == eventInfo2->ukeyInfo.callAuthUid;
+
+        case COMPARE_RESOURCE_AND_STATE:
+            HKS_IF_TRUE_RETURN(eventInfo1->ukeyInfo.resourceId == nullptr ||
+                eventInfo2->ukeyInfo.resourceId == nullptr, false)
+            return strcmp(eventInfo1->ukeyInfo.resourceId, eventInfo2->ukeyInfo.resourceId) == 0 &&
+                eventInfo1->ukeyInfo.state == eventInfo2->ukeyInfo.state;
 
         default:
             return false;
@@ -397,6 +435,12 @@ static int32_t GenericEventInfoToMap(const struct HksEventInfo *eventInfo,
 
     auto insertRet = reportData.insert_or_assign("event_id", std::to_string(eventId));
     HKS_IF_NOT_TRUE_LOGI_RETURN(insertRet.second, HKS_ERROR_BUFFER_TOO_SMALL, "reportData insert eventId failed!");
+
+    const char *callerName = (eventInfo->common.callerInfo.name != nullptr) ?
+        eventInfo->common.callerInfo.name : "";
+    auto callerRet = reportData.insert_or_assign("caller_name", callerName);
+    HKS_IF_NOT_TRUE_LOGI_RETURN(callerRet.second, HKS_ERROR_BUFFER_TOO_SMALL,
+        "reportData insert caller_name failed!")
 
     for (size_t i = 0; i < sizeof(FIELD_MAPPINGS) / sizeof(FIELD_MAPPINGS[0]); i++) {
         if (config->fieldFlags & FIELD_MAPPINGS[i].flag) {
@@ -566,7 +610,7 @@ int32_t HksExportCertEventInfoToMap(const struct HksEventInfo *eventInfo,
 
 int32_t HksGetPropertyParamSetToEventInfo(const struct HksParamSet *paramSetIn, struct HksEventInfo *eventInfo)
 {
-    return GenericParamSetToEventInfo(paramSetIn, eventInfo, HKS_EVENT_UKSY_GET_REMOTE_PROPERTY);
+    return GenericParamSetToEventInfo(paramSetIn, eventInfo, HKS_EVENT_UKEY_GET_REMOTE_PROPERTY);
 }
 
 bool HksGetPropertyNeedReport(const struct HksEventInfo *eventInfo)
@@ -576,18 +620,18 @@ bool HksGetPropertyNeedReport(const struct HksEventInfo *eventInfo)
 
 bool HksGetPropertyEventInfoEqual(const struct HksEventInfo *eventInfo1, const struct HksEventInfo *eventInfo2)
 {
-    return GenericEventInfoEqual(eventInfo1, eventInfo2, HKS_EVENT_UKSY_GET_REMOTE_PROPERTY);
+    return GenericEventInfoEqual(eventInfo1, eventInfo2, HKS_EVENT_UKEY_GET_REMOTE_PROPERTY);
 }
 
 void HksEventInfoAddForGetProperty(struct HksEventInfo *dstEventInfo, const struct HksEventInfo *srcEventInfo)
 {
-    GenericEventInfoAdd(dstEventInfo, srcEventInfo, HKS_EVENT_UKSY_GET_REMOTE_PROPERTY);
+    GenericEventInfoAdd(dstEventInfo, srcEventInfo, HKS_EVENT_UKEY_GET_REMOTE_PROPERTY);
 }
 
 int32_t HksGetPropertyEventInfoToMap(const struct HksEventInfo *eventInfo,
     std::unordered_map<std::string, std::string> &reportData)
 {
-    return GenericEventInfoToMap(eventInfo, reportData, HKS_EVENT_UKSY_GET_REMOTE_PROPERTY);
+    return GenericEventInfoToMap(eventInfo, reportData, HKS_EVENT_UKEY_GET_REMOTE_PROPERTY);
 }
 
 int32_t HksImportCertParamSetToEventInfo(const struct HksParamSet *paramSetIn, struct HksEventInfo *eventInfo)
@@ -876,6 +920,32 @@ int32_t HksSetPropertyEventInfoToMap(const struct HksEventInfo *eventInfo,
     return GenericEventInfoToMap(eventInfo, reportData, HKS_EVENT_UKEY_SET_REMOTE_PROPERTY);
 }
 
+int32_t HksQueryAbilityInfoParamSetToEventInfo(const struct HksParamSet *paramSetIn, struct HksEventInfo *eventInfo)
+{
+    return GenericParamSetToEventInfo(paramSetIn, eventInfo, HKS_EVENT_UKEY_QUERY_ABILITY_INFO);
+}
+
+bool HksQueryAbilityInfoNeedReport(const struct HksEventInfo *eventInfo)
+{
+    return GenericNeedReport(eventInfo);
+}
+
+bool HksQueryAbilityInfoEventInfoEqual(const struct HksEventInfo *eventInfo1, const struct HksEventInfo *eventInfo2)
+{
+    return GenericEventInfoEqual(eventInfo1, eventInfo2, HKS_EVENT_UKEY_QUERY_ABILITY_INFO);
+}
+
+void HksEventInfoAddForQueryAbilityInfo(struct HksEventInfo *dstEventInfo, const struct HksEventInfo *srcEventInfo)
+{
+    GenericEventInfoAdd(dstEventInfo, srcEventInfo, HKS_EVENT_UKEY_QUERY_ABILITY_INFO);
+}
+
+int32_t HksQueryAbilityInfoEventInfoToMap(const struct HksEventInfo *eventInfo,
+    std::unordered_map<std::string, std::string> &reportData)
+{
+    return GenericEventInfoToMap(eventInfo, reportData, HKS_EVENT_UKEY_QUERY_ABILITY_INFO);
+}
+
 // ParamSet function array
 using UkeyAddParamFunc = int32_t(*)(const struct UKeyInfo*, const struct HksParamSet *, struct HksParamSet *);
 
@@ -925,7 +995,7 @@ static int32_t AddUKeyGetPropertyParamSet(const struct UKeyInfo* ukeyInfo,
     const struct HksParamSet *paramSet, struct HksParamSet *reportParamSet)
 {
     (void)paramSet;
-    return GenericAddUKeyParamSet(ukeyInfo, HKS_EVENT_UKSY_GET_REMOTE_PROPERTY, reportParamSet);
+    return GenericAddUKeyParamSet(ukeyInfo, HKS_EVENT_UKEY_GET_REMOTE_PROPERTY, reportParamSet);
 }
 
 static int32_t AddUKeyImportCertParamSet(const struct UKeyInfo* ukeyInfo,
@@ -1005,6 +1075,13 @@ static int32_t AddUKeySetPropertyParamSet(const struct UKeyInfo* ukeyInfo,
     return GenericAddUKeyParamSet(ukeyInfo, HKS_EVENT_UKEY_SET_REMOTE_PROPERTY, reportParamSet);
 }
 
+static int32_t AddUKeyQueryAbilityInfoParamSet(const struct UKeyInfo* ukeyInfo,
+    const struct HksParamSet *paramSet, struct HksParamSet *reportParamSet)
+{
+    (void)paramSet;
+    return GenericAddUKeyParamSet(ukeyInfo, HKS_EVENT_UKEY_QUERY_ABILITY_INFO, reportParamSet);
+}
+
 static constexpr UkeyAddParamFunc UKEY_ADD_PARAM_FUNC[] = {
     AddUKeyRegProviderParamSet,
     AddUKeyGetAuthPinStateParamSet,
@@ -1023,13 +1100,18 @@ static constexpr UkeyAddParamFunc UKEY_ADD_PARAM_FUNC[] = {
     AddUKeyGenerateKeyParamSet,
     AddUKeyExportPublicKeyParamSet,
     AddUKeyImportWrappedKeyParamSet,
-    AddUKeySetPropertyParamSet
+    AddUKeySetPropertyParamSet,
+    AddUKeyQueryAbilityInfoParamSet
 };
 
 static constexpr uint32_t GetUKeyReportIndex(uint32_t eventId)
 {
     return eventId - HKS_EVENT_UKEY_REGISTER_PROVIDER;
 }
+
+static_assert(sizeof(UKEY_ADD_PARAM_FUNC) / sizeof(UKEY_ADD_PARAM_FUNC[0]) ==
+    HKS_EVENT_UKEY_END - HKS_EVENT_UKEY_START + 1,
+    "UKEY_ADD_PARAM_FUNC array size must match ukey event count");
 
 int32_t ReportUKeyEvent(const struct UKeyInfo* ukeyInfo, const char *funcName,
     const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
@@ -1057,7 +1139,7 @@ int32_t ReportUKeyEvent(const struct UKeyInfo* ukeyInfo, const char *funcName,
     ret = AddTimeCost(reportParamSet, ukeyCommon->startTime);
     HKS_IF_NOT_SUCC_LOGI_RETURN(ret, ret, "add time failed")
 
-    (void)ConstructReportParamSet(funcName, processInfo, nullptr, ukeyCommon->returnCode, &reportParamSet);
+    (void)ConstructReportParamSet(funcName, processInfo, paramSet, ukeyCommon->returnCode, &reportParamSet);
     HksEventReport(funcName, processInfo, paramSet, reportParamSet, ukeyCommon->returnCode);
     
     return HKS_SUCCESS;
@@ -1065,9 +1147,10 @@ int32_t ReportUKeyEvent(const struct UKeyInfo* ukeyInfo, const char *funcName,
 
 void ReportUKeySessionEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
     const struct HksBlob *handle, const struct HksProcessInfo *processInfo,
-    const struct HksParamSet *paramSet)
+    const struct HksParamSet *paramSet, uint32_t alg, uint32_t purpose)
 {
-    struct UKeyInfo ukeyInfo = { .eventId = eventId, .detailErrcode = errInfo->errVal };
+    struct UKeyInfo ukeyInfo = { .eventId = eventId, .detailErrcode = errInfo->errVal,
+        .alg = alg, .purpose = purpose };
     if (handle != nullptr && handle->data != nullptr && handle->size > 0) {
         ukeyInfo.handle = *handle;
     }
@@ -1076,9 +1159,11 @@ void ReportUKeySessionEvent(uint32_t eventId, const struct UKeyReportErrInfo *er
 }
 
 void ReportUKeyKeyEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet)
+    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
+    uint32_t alg, uint32_t purpose)
 {
-    struct UKeyInfo ukeyInfo = { .eventId = eventId, .detailErrcode = errInfo->errVal };
+    struct UKeyInfo ukeyInfo = { .eventId = eventId, .detailErrcode = errInfo->errVal,
+        .alg = alg, .purpose = purpose };
     struct UKeyCommonInfo ukeyCommon = { .returnCode = errInfo->ret };
     (void)ReportUKeyEvent(&ukeyInfo, __func__, processInfo, paramSet, &ukeyCommon);
 }

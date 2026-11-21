@@ -439,6 +439,14 @@ void FreeCommonEventInfo(struct HksEventInfo *eventInfo)
     HKS_FREE(eventInfo->common.result.errMsg);
     HKS_FREE(eventInfo->common.accessGroup);
     HKS_FREE(eventInfo->common.developerId);
+    if (eventInfo->common.eventId != 0 && IF_UKEY_EVENT(eventInfo->common.eventId)) {
+        HKS_FREE(eventInfo->ukeyInfo.providerName);
+        HKS_FREE(eventInfo->ukeyInfo.abilityName);
+        HKS_FREE(eventInfo->ukeyInfo.resourceId);
+        HKS_FREE(eventInfo->ukeyInfo.propertyId);
+        HKS_FREE(eventInfo->ukeyInfo.extBundleName);
+        HKS_FREE(eventInfo->ukeyInfo.extraData);
+    }
 }
 
 static bool CheckKeyInfo(const HksEventKeyInfo *keyInfo1, const HksEventKeyInfo *keyInfo2)
