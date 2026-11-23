@@ -281,6 +281,8 @@ void FileInfoFree(struct HksStoreFileInfo *fileInfo)
  */
 int32_t AnonymizeKeyAlias(const char *keyAlias, char **anonymousKeyAlias)
 {
+    HKS_IF_TRUE_RETURN(keyAlias == NULL || keyAlias[0] == '\0', HKS_ERROR_INVALID_ARGUMENT)
+
     uint32_t bufSize = strlen(keyAlias) + 1;
     *anonymousKeyAlias = (char *)HksMalloc(bufSize);
     HKS_IF_NULL_RETURN(*anonymousKeyAlias, HKS_ERROR_MALLOC_FAIL)
