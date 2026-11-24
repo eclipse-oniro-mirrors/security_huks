@@ -37,26 +37,3 @@ HKS_DKS_BEHAVIOR:
     LOCAL_UDID: {type: STRING, desc: local udid}
     PEER_UDID: {type: STRING, desc: peer udid}
     CONCURRENT_ID: {type: STRING, desc: concurrent id}
-
-UKEY_EVENT:
-    __BASE: {type: FAULT, level: CRITICAL, desc: ukey operation fault event, preserve: true}
-    FUNCTION: {type: STRING, desc: function name}
-    USER_ID: {type: INT32, desc: user id}
-    PROCESS_UID: {type: INT32, desc: process uid}
-    EVENT_ID: {type: UINT32, desc: ukey event id}
-    RESOURCE_ID: {type: STRING, desc: resource id}
-    PROVIDER_NAME: {type: STRING, desc: provider name}
-    ABILITY_NAME: {type: STRING, desc: ability name}
-    EXT_BUNDLE_NAME: {type: STRING, desc: extension bundle name}
-    ALG: {type: UINT32, desc: algorithm}
-    PURPOSE: {type: UINT32, desc: key purpose}
-    OPERATION: {type: UINT32, desc: operation type}
-    HANDLE_ID: {type: STRING, desc: session handle}
-    PROPERTY_ID: {type: STRING, desc: property id}
-    STATE: {type: INT32, desc: pin auth state}
-    CALL_AUTH_UID: {type: INT32, desc: caller auth uid}
-    DETAIL_ERRCODE: {type: UINT32, desc: provider detail error code}
-    ERROR_CODE: {type: INT32, desc: huks error code}
-    TIME_COST: {type: UINT32, desc: time cost in milliseconds}
-    EXTRA_DATA: {type: STRING, desc: extra data}
-    CALLER_NAME: {type: STRING, desc: caller bundle name or process name}
