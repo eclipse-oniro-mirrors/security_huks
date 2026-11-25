@@ -298,13 +298,18 @@ typedef struct UKeyReportErrInfo {
     int32_t errVal;
 } UKeyReportErrInfo;
 
-void ReportUKeySessionEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksBlob *handle, const struct HksProcessInfo *processInfo,
-    const struct HksParamSet *paramSet, uint32_t alg, uint32_t purpose);
+typedef struct UKeyReportContext {
+    const struct UKeyReportErrInfo *errInfo;
+    uint32_t alg;
+    uint32_t purpose;
+} UKeyReportContext;
 
-void ReportUKeyKeyEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
+void ReportUKeySessionEvent(uint32_t eventId, const struct HksBlob *handle,
     const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
-    uint32_t alg, uint32_t purpose);
+    const UKeyReportContext *ctx);
+
+void ReportUKeyKeyEvent(uint32_t eventId, const struct HksProcessInfo *processInfo,
+    const struct HksParamSet *paramSet, const UKeyReportContext *ctx);
 
 #ifdef __cplusplus
 }

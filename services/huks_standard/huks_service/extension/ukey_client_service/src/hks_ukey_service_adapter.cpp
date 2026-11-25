@@ -430,10 +430,9 @@ int32_t HksServiceOnUkeyGenerateKey(const struct HksProcessInfo *processInfo,
     }
     HksFreeExternalErrorInfo(processAndError.errInfo);
     struct UKeyReportErrInfo reportErr = { ret, errVal };
-    uint32_t alg = 0;
-    uint32_t purpose = 0;
-    GetAlgAndPurposeFromParamSet(paramSet, &alg, &purpose);
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &reportErr, processInfo, paramSet, alg, purpose);
+    UKeyReportContext ctx = { .errInfo = &reportErr };
+    GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, processInfo, paramSet, &ctx);
 
     return ret;
 }
@@ -465,10 +464,9 @@ int32_t HksServiceOnUkeyInitSession(const struct HksProcessInfo *processInfo, co
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        uint32_t alg = 0;
-        uint32_t purpose = 0;
-        GetAlgAndPurposeFromParamSet(inParamSet, &alg, &purpose);
-        ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &reportErr, handle, processInfo, inParamSet, alg, purpose);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(inParamSet, &ctx.alg, &ctx.purpose);
+        ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, handle, processInfo, inParamSet, &ctx);
         return ret;
     }
 
@@ -519,10 +517,9 @@ int32_t HksServiceOnUkeyUpdateSession(const struct HksProcessInfo *processInfo, 
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        uint32_t alg = 0;
-        uint32_t purpose = 0;
-        GetAlgAndPurposeFromParamSet(paramSet, &alg, &purpose);
-        ReportUKeySessionEvent(HKS_EVENT_UKEY_UPDATE_SESSION, &reportErr, handle, processInfo, paramSet, alg, purpose);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+        ReportUKeySessionEvent(HKS_EVENT_UKEY_UPDATE_SESSION, handle, processInfo, paramSet, &ctx);
         return ret;
     }
 
@@ -574,10 +571,9 @@ int32_t HksServiceOnUkeyFinishSession(const struct HksProcessInfo *processInfo, 
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        uint32_t alg = 0;
-        uint32_t purpose = 0;
-        GetAlgAndPurposeFromParamSet(paramSet, &alg, &purpose);
-        ReportUKeySessionEvent(HKS_EVENT_UKEY_FINISH_SESSION, &reportErr, handle, processInfo, paramSet, alg, purpose);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+        ReportUKeySessionEvent(HKS_EVENT_UKEY_FINISH_SESSION, handle, processInfo, paramSet, &ctx);
         return ret;
     }
 
@@ -622,10 +618,9 @@ int32_t HksServiceOnUkeyAbortSession(const struct HksProcessInfo *processInfo, c
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        uint32_t alg = 0;
-        uint32_t purpose = 0;
-        GetAlgAndPurposeFromParamSet(paramSet, &alg, &purpose);
-        ReportUKeySessionEvent(HKS_EVENT_UKEY_ABORT_SESSION, &reportErr, handle, processInfo, paramSet, alg, purpose);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+        ReportUKeySessionEvent(HKS_EVENT_UKEY_ABORT_SESSION, handle, processInfo, paramSet, &ctx);
         return ret;
     }
     return ret;
@@ -669,10 +664,9 @@ int32_t HksServiceOnUkeyImportWrappedKey(const struct HksProcessInfo *processInf
     }
     HksFreeExternalErrorInfo(processAndError.errInfo);
     struct UKeyReportErrInfo reportErr = { ret, errVal };
-    uint32_t alg = 0;
-    uint32_t purpose = 0;
-    GetAlgAndPurposeFromParamSet(paramSet, &alg, &purpose);
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_IMPORT_WRAPPED_KEY, &reportErr, processInfo, paramSet, alg, purpose);
+    UKeyReportContext ctx = { .errInfo = &reportErr };
+    GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+    ReportUKeyKeyEvent(HKS_EVENT_UKEY_IMPORT_WRAPPED_KEY, processInfo, paramSet, &ctx);
     return ret;
 }
 
@@ -706,10 +700,9 @@ int32_t HksServiceOnUkeyExportPublicKey(const struct HksProcessInfo *processInfo
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        uint32_t alg = 0;
-        uint32_t purpose = 0;
-        GetAlgAndPurposeFromParamSet(paramSet, &alg, &purpose);
-        ReportUKeyKeyEvent(HKS_EVENT_UKEY_EXPORT_PUBLIC_KEY, &reportErr, processInfo, paramSet, alg, purpose);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+        ReportUKeyKeyEvent(HKS_EVENT_UKEY_EXPORT_PUBLIC_KEY, processInfo, paramSet, &ctx);
         return ret;
     }
 

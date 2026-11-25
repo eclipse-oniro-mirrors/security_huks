@@ -1145,25 +1145,26 @@ int32_t ReportUKeyEvent(const struct UKeyInfo* ukeyInfo, const char *funcName,
     return HKS_SUCCESS;
 }
 
-void ReportUKeySessionEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksBlob *handle, const struct HksProcessInfo *processInfo,
-    const struct HksParamSet *paramSet, uint32_t alg, uint32_t purpose)
+void ReportUKeySessionEvent(uint32_t eventId, const struct HksBlob *handle,
+    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
+    const UKeyReportContext *ctx)
 {
-    struct UKeyInfo ukeyInfo = { .eventId = eventId, .detailErrcode = errInfo->errVal,
-        .alg = alg, .purpose = purpose };
+    HKS_IF_TRUE_RETURN_VOID(ctx == nullptr || ctx->errInfo == nullptr);
+    struct UKeyInfo ukeyInfo = { .eventId = eventId, .detailErrcode = ctx->errInfo->errVal,
+        .alg = ctx->alg, .purpose = ctx->purpose };
     if (handle != nullptr && handle->data != nullptr && handle->size > 0) {
         ukeyInfo.handle = *handle;
     }
-    struct UKeyCommonInfo ukeyCommon = { .returnCode = errInfo->ret };
+    struct UKeyCommonInfo ukeyCommon = { .returnCode = ctx->errInfo->ret };
     (void)ReportUKeyEvent(&ukeyInfo, __func__, processInfo, paramSet, &ukeyCommon);
 }
 
-void ReportUKeyKeyEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
-    uint32_t alg, uint32_t purpose)
+void ReportUKeyKeyEvent(uint32_t eventId, const struct HksProcessInfo *processInfo,
+    const struct HksParamSet *paramSet, const UKeyReportContext *ctx)
 {
-    struct UKeyInfo ukeyInfo = { .eventId = eventId, .detailErrcode = errInfo->errVal,
-        .alg = alg, .purpose = purpose };
-    struct UKeyCommonInfo ukeyCommon = { .returnCode = errInfo->ret };
+    HKS_IF_TRUE_RETURN_VOID(ctx == nullptr || ctx->errInfo == nullptr);
+    struct UKeyInfo ukeyInfo = { .eventId = eventId, .detailErrcode = ctx->errInfo->errVal,
+        .alg = ctx->alg, .purpose = ctx->purpose };
+    struct UKeyCommonInfo ukeyCommon = { .returnCode = ctx->errInfo->ret };
     (void)ReportUKeyEvent(&ukeyInfo, __func__, processInfo, paramSet, &ukeyCommon);
 }
