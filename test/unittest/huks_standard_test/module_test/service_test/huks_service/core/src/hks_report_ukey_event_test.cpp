@@ -15,12 +15,15 @@
 
 #include "hks_error_code.h"
 #include "hks_report_ukey_event.h"
+#include "hks_report_common.h"
 #include "hks_cpp_paramset.h"
 #include "hks_type.h"
 #include "hks_type_enum.h"
+#include "hks_type_inner.h"
 #include <gtest/gtest.h>
 #include <memory>
 #include <new>
+#include <string>
 
 using namespace testing::ext;
 namespace Unittest::HksReportUKeyEventTest {
@@ -80,10 +83,12 @@ std::vector<HksParam> PARAMS = {
     { .tag = HKS_TAG_PARAM8_BUFFER, .blob = HANDLE_ID_BLOB },
     { .tag = HKS_TAG_PARAM9_BUFFER, .blob = EXTRA_DATA_BLOB },
     { .tag = HKS_TAG_PARAM10_BUFFER, .blob = PROPERTY_BLOB },
-    { .tag = HKS_TAG_PARAM0_INT32, .uint32Param = 0 }, // state && call_auth_uid
-    { .tag = HKS_TAG_PARAM1_UINT32, .uint32Param = 0 }, // alg && operation
-    { .tag = HKS_TAG_PARAM2_UINT32, .uint32Param = 0 },
-    { .tag = HKS_TAG_PARAM3_UINT32, .uint32Param = HKS_SUCCESS },
+    { .tag = HKS_TAG_PARAM0_INT32, .uint32Param = 0 }, // state
+    { .tag = HKS_TAG_PARAM1_UINT32, .uint32Param = 0 }, // alg
+    { .tag = HKS_TAG_PARAM2_UINT32, .uint32Param = 0 }, // purpose
+    { .tag = HKS_TAG_PARAM3_UINT32, .uint32Param = HKS_SUCCESS }, // detailErrcode
+    { .tag = HKS_TAG_PARAM11_UINT32, .uint32Param = 0 }, // operation
+    { .tag = HKS_TAG_PARAM12_INT32, .uint32Param = 0 }, // call_auth_uid
 };
 
 /**
@@ -696,6 +701,254 @@ HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest019, TestSize.Level0)
     std::unordered_map<std::string, std::string> reportData{};
     ret = HksSetPropertyEventInfoToMap(&eventInfo, reportData);
     EXPECT_EQ(ret, HKS_SUCCESS);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest020
+ * @tc.desc: tdd, report event HKS_EVENT_UKEY_QUERY_ABILITY_INFO (new event)
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest020, TestSize.Level0)
+{
+    struct HksEventInfo eventInfo{};
+    CppParamSet cppParamSet(PARAMS);
+    EXPECT_NE(cppParamSet.GetParamSet(), nullptr);
+    int32_t ret = HksQueryAbilityInfoParamSetToEventInfo(cppParamSet.GetParamSet(), &eventInfo);
+    EXPECT_EQ(ret, HKS_SUCCESS);
+
+    bool needReport = HksQueryAbilityInfoNeedReport(nullptr);
+    EXPECT_EQ(needReport, false);
+
+    needReport = HksQueryAbilityInfoNeedReport(&eventInfo);
+    EXPECT_EQ(needReport, false);
+
+    bool equal = HksQueryAbilityInfoEventInfoEqual(&eventInfo, &eventInfo);
+    EXPECT_EQ(equal, true);
+
+    (void)HksEventInfoAddForQueryAbilityInfo(&eventInfo, &eventInfo);
+
+    std::unordered_map<std::string, std::string> reportData{};
+    ret = HksQueryAbilityInfoEventInfoToMap(&eventInfo, reportData);
+    EXPECT_EQ(ret, HKS_SUCCESS);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest021
+ * @tc.desc: tdd, verify caller_name is output in EventInfoToMap
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest021, TestSize.Level0)
+{
+    struct HksEventInfo eventInfo{};
+    eventInfo.common.callerInfo.name = nullptr;
+    CppParamSet cppParamSet(PARAMS);
+    EXPECT_NE(cppParamSet.GetParamSet(), nullptr);
+    int32_t ret = HksQueryAbilityInfoParamSetToEventInfo(cppParamSet.GetParamSet(), &eventInfo);
+    EXPECT_EQ(ret, HKS_SUCCESS);
+    std::unordered_map<std::string, std::string> reportData{};
+    ret = HksQueryAbilityInfoEventInfoToMap(&eventInfo, reportData);
+    EXPECT_EQ(ret, HKS_SUCCESS);
+    EXPECT_EQ(reportData.count("caller_name"), 1);
+    EXPECT_EQ(reportData["caller_name"], "");
+
+    char callerName[] = "com.test.app";
+    eventInfo.common.callerInfo.name = callerName;
+    reportData.clear();
+    ret = HksQueryAbilityInfoEventInfoToMap(&eventInfo, reportData);
+    EXPECT_EQ(ret, HKS_SUCCESS);
+    EXPECT_EQ(reportData["caller_name"], "com.test.app");
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest022
+ * @tc.desc: tdd, verify ReportUKeyKeyEvent with ctx=nullptr
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest022, TestSize.Level0)
+{
+    struct HksProcessInfo processInfo{};
+    struct HksParamSet paramSet{};
+    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, nullptr);
+    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, nullptr, &processInfo, &paramSet, nullptr);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest023
+ * @tc.desc: tdd, verify ReportUKeyKeyEvent/SessionEvent with valid ctx
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest023, TestSize.Level0)
+{
+    struct HksProcessInfo processInfo{};
+    struct HksParamSet paramSet{};
+    struct UKeyReportErrInfo errInfo = { HKS_FAILURE, -1 };
+    UKeyReportContext ctx = { .errInfo = &errInfo, .alg = 1, .purpose = 4 };
+    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, &ctx);
+
+    struct HksBlob handle = { .size = 8, .data = (uint8_t *)"12345678" };
+    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &handle, &processInfo, &paramSet, &ctx);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest024
+ * @tc.desc: tdd, verify COMPARE_RESOURCE_AND_OPERATION dedup (OPERATE_REMOTE_HANDLE)
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest024, TestSize.Level0)
+{
+    struct HksEventInfo event1{};
+    struct HksEventInfo event2{};
+    event1.ukeyInfo.resourceId = (char *)"resA";
+    event2.ukeyInfo.resourceId = (char *)"resA";
+    event1.ukeyInfo.operation = 0; // OPEN
+    event2.ukeyInfo.operation = 1; // CLOSE
+    bool equal = HksRemoteHandleEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+
+    event2.ukeyInfo.operation = 0; // same OPEN
+    equal = HksRemoteHandleEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, true);
+
+    event2.ukeyInfo.resourceId = (char *)"resB";
+    equal = HksRemoteHandleEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest025
+ * @tc.desc: tdd, verify COMPARE_RESOURCE_AND_AUTH_UID dedup (AUTH_PIN / CLEAR_PIN_STATE)
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest025, TestSize.Level0)
+{
+    struct HksEventInfo event1{};
+    struct HksEventInfo event2{};
+    event1.ukeyInfo.resourceId = (char *)"resA";
+    event2.ukeyInfo.resourceId = (char *)"resA";
+    event1.ukeyInfo.callAuthUid = 100;
+    event2.ukeyInfo.callAuthUid = 200;
+    bool equal = HksAuthPinEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+
+    event2.ukeyInfo.callAuthUid = 100;
+    equal = HksAuthPinEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, true);
+
+    event2.ukeyInfo.resourceId = (char *)"resB";
+    equal = HksAuthPinEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+
+    event1.ukeyInfo.resourceId = nullptr;
+    equal = HksAuthPinEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest026
+ * @tc.desc: tdd, verify COMPARE_RESOURCE_AND_STATE dedup (GET_AUTH_PIN_STATE)
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest026, TestSize.Level0)
+{
+    struct HksEventInfo event1{};
+    struct HksEventInfo event2{};
+    event1.ukeyInfo.resourceId = (char *)"resA";
+    event2.ukeyInfo.resourceId = (char *)"resA";
+    event1.ukeyInfo.state = 0; // NO_AUTH
+    event2.ukeyInfo.state = 2; // LOCKED
+    bool equal = HksGetAuthPinStateEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+
+    event2.ukeyInfo.state = 0; // same state
+    equal = HksGetAuthPinStateEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, true);
+
+    event2.ukeyInfo.resourceId = (char *)"resB";
+    equal = HksGetAuthPinStateEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+
+    event1.ukeyInfo.resourceId = nullptr;
+    equal = HksGetAuthPinStateEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest027
+ * @tc.desc: tdd, verify COMPARE_HANDLE uses uint64 handle (not extraData)
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest027, TestSize.Level0)
+{
+    struct HksEventInfo event1{};
+    struct HksEventInfo event2{};
+    event1.ukeyInfo.handle = 12345;
+    event2.ukeyInfo.handle = 12345;
+    bool equal = HksUpdateSessionEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, true);
+
+    event2.ukeyInfo.handle = 67890;
+    equal = HksUpdateSessionEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+
+    event1.ukeyInfo.handle = 0;
+    event2.ukeyInfo.handle = 0;
+    equal = HksUpdateSessionEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, true);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest028
+ * @tc.desc: tdd, verify COMPARE_PROPERTY_ID dedup (GET/SET_REMOTE_PROPERTY)
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest028, TestSize.Level0)
+{
+    struct HksEventInfo event1{};
+    struct HksEventInfo event2{};
+    event1.ukeyInfo.resourceId = (char *)"resA";
+    event2.ukeyInfo.resourceId = (char *)"resA";
+    event1.ukeyInfo.propertyId = (char *)"prop1";
+    event2.ukeyInfo.propertyId = (char *)"prop2";
+    bool equal = HksGetPropertyEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+
+    event2.ukeyInfo.propertyId = (char *)"prop1";
+    equal = HksGetPropertyEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, true);
+
+    event2.ukeyInfo.resourceId = (char *)"resB";
+    equal = HksGetPropertyEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+
+    event1.ukeyInfo.propertyId = nullptr;
+    equal = HksGetPropertyEventInfoEqual(&event1, &event2);
+    EXPECT_EQ(equal, false);
+}
+
+/**
+ * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest029
+ * @tc.desc: tdd, verify FreeCommonEventInfo frees ukey fields without crash
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest029, TestSize.Level0)
+{
+    struct HksEventInfo *eventInfo = (struct HksEventInfo *)calloc(1, sizeof(struct HksEventInfo));
+    ASSERT_NE(eventInfo, nullptr);
+    eventInfo->common.eventId = HKS_EVENT_UKEY_REGISTER_PROVIDER;
+    eventInfo->ukeyInfo.providerName = strdup("testProvider");
+    eventInfo->ukeyInfo.abilityName = strdup("testAbility");
+    eventInfo->ukeyInfo.resourceId = strdup("testRes");
+    eventInfo->ukeyInfo.propertyId = strdup("testProp");
+    eventInfo->ukeyInfo.extBundleName = strdup("testBundle");
+    eventInfo->ukeyInfo.extraData = strdup("testExtra");
+    FreeCommonEventInfo(eventInfo);
+    free(eventInfo);
+
+    struct HksEventInfo *nonUkeyEvent = (struct HksEventInfo *)calloc(1, sizeof(struct HksEventInfo));
+    ASSERT_NE(nonUkeyEvent, nullptr);
+    nonUkeyEvent->common.eventId = 0;
+    FreeCommonEventInfo(nonUkeyEvent);
+    free(nonUkeyEvent);
 }
 
 }

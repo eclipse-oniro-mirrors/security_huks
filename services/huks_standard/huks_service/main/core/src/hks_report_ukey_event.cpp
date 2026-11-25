@@ -258,10 +258,10 @@ static int32_t CopyHandleFromParam(uint64_t *dst, const struct HksParam *param)
     HKS_IF_TRUE_LOGI_RETURN(dst == nullptr || param == nullptr, HKS_ERROR_NULL_POINTER, "has null pointer")
     HKS_IF_TRUE_LOGI_RETURN(param->blob.size < sizeof(uint64_t) || param->blob.data == nullptr,
         HKS_ERROR_INVALID_ARGUMENT, "invalid handle blob, size: %" LOG_PUBLIC "u", param->blob.size)
-    if (memcpy_s(dst, sizeof(uint64_t), param->blob.data, sizeof(uint64_t)) != EOK) {
-        HKS_LOG_E("memcpy_s handle failed");
-        return HKS_ERROR_INSUFFICIENT_MEMORY;
-    }
+    
+    HKS_IF_TRUE_LOGE_RETURN(memcpy_s(dst, sizeof(uint64_t), param->blob.data, sizeof(uint64_t)) != EOK,
+        HKS_ERROR_INSUFFICIENT_MEMORY, "memcpy_s handle failed");
+
     return HKS_SUCCESS;
 }
 

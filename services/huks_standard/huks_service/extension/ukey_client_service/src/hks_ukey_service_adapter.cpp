@@ -52,9 +52,7 @@ static void GetAlgAndPurposeFromParamSet(const struct HksParamSet *paramSet, uin
 {
     *alg = 0;
     *purpose = 0;
-    if (paramSet == nullptr) {
-        return;
-    }
+    HKS_IF_TRUE_RETURN_VOID(paramSet == nullptr);
     struct HksParam *param = nullptr;
     if (HksGetParam(paramSet, HKS_TAG_ALGORITHM, &param) == HKS_SUCCESS) {
         *alg = param->uint32Param;
