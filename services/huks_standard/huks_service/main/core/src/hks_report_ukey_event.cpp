@@ -73,7 +73,7 @@ static const FieldMapping FIELD_MAPPINGS[] = {
     {FLAG_PROVIDER_NAME,    HKS_TAG_PARAM5_BUFFER,  "provider_name",    FIELD_TYPE_BUFFER},
     {FLAG_ABILITY_NAME,     HKS_TAG_PARAM6_BUFFER,  "ability_name",     FIELD_TYPE_BUFFER},
     {FLAG_EXT_BUNDLE_NAME,  HKS_TAG_PARAM7_BUFFER,  "extBundleName",    FIELD_TYPE_BUFFER},
-    {FLAG_ALG,              HKS_TAG_PARAM1_UINT32,  "alg",              FIELD_TYPE_UINT32},
+    {FLAG_ALG,              HKS_TAG_PARAM13_UINT32, "alg",              FIELD_TYPE_UINT32},
     {FLAG_PURPOSE,          HKS_TAG_PARAM2_UINT32,  "purpose",          FIELD_TYPE_UINT32},
     {FLAG_DETAIL_ERRCODE,   HKS_TAG_PARAM3_UINT32,  "detailErrcode",    FIELD_TYPE_UINT32},
     {FLAG_HANDLE,           HKS_TAG_PARAM8_BUFFER,  "handle_id",        FIELD_TYPE_BUFFER},
