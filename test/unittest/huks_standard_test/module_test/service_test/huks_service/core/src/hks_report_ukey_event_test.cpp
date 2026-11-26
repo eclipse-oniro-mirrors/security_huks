@@ -84,10 +84,9 @@ std::vector<HksParam> PARAMS = {
     { .tag = HKS_TAG_PARAM9_BUFFER, .blob = EXTRA_DATA_BLOB },
     { .tag = HKS_TAG_PARAM10_BUFFER, .blob = PROPERTY_BLOB },
     { .tag = HKS_TAG_PARAM0_INT32, .uint32Param = 0 }, // state
-    { .tag = HKS_TAG_PARAM1_UINT32, .uint32Param = 0 }, // common.operation (unused by ukey)
+    { .tag = HKS_TAG_PARAM1_UINT32, .uint32Param = 0 }, // operation_id (also common.operation)
     { .tag = HKS_TAG_PARAM2_UINT32, .uint32Param = 0 }, // purpose
     { .tag = HKS_TAG_PARAM3_UINT32, .uint32Param = HKS_SUCCESS }, // detailErrcode
-    { .tag = HKS_TAG_PARAM11_UINT32, .uint32Param = 0 }, // operation
     { .tag = HKS_TAG_PARAM12_INT32, .uint32Param = 0 }, // call_auth_uid
     { .tag = HKS_TAG_PARAM13_UINT32, .uint32Param = 0 }, // alg
 };

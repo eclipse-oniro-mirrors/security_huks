@@ -19,6 +19,7 @@
 #include "hks_external_error_info.h"
 #include "hks_response.h"
 #include "hks_type.h"
+#include "hks_report_ukey_event.h"
 
 namespace OHOS {
 namespace Security {

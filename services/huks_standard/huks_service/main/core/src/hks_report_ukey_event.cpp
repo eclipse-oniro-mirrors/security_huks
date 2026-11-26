@@ -80,7 +80,7 @@ static const FieldMapping FIELD_MAPPINGS[] = {
     {FLAG_EXTRA_DATA,       HKS_TAG_PARAM9_BUFFER,  "extraData",        FIELD_TYPE_BUFFER},
     {FLAG_PROPERTY_ID,      HKS_TAG_PARAM10_BUFFER, "property_id",      FIELD_TYPE_BUFFER},
     {FLAG_STATE,            HKS_TAG_PARAM0_INT32,   "state",            FIELD_TYPE_INT32},
-    {FLAG_OPERATION,        HKS_TAG_PARAM11_UINT32, "operation",       FIELD_TYPE_UINT32},
+    {FLAG_OPERATION,        HKS_TAG_PARAM1_UINT32,  "operation_id",    FIELD_TYPE_UINT32},
     {FLAG_CALL_AUTH_UID,    HKS_TAG_PARAM12_INT32,  "call_auth_uid",   FIELD_TYPE_INT32},
 };
 
