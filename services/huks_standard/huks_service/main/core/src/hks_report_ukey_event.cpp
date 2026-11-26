@@ -431,7 +431,7 @@ static int32_t GenericEventInfoToMap(const struct HksEventInfo *eventInfo,
     HKS_IF_NULL_LOGI_RETURN(eventInfo, HKS_ERROR_NULL_POINTER, "eventInfo is null")
 
     const UKeyEventConfig* config = FindEventConfig(eventId);
-    if (config == nullptr) return HKS_ERROR_INVALID_ARGUMENT;
+    HKS_IF_TRUE_RETURN(config == nullptr, HKS_ERROR_INVALID_ARGUMENT);
 
     auto insertRet = reportData.insert_or_assign("event_id", std::to_string(eventId));
     HKS_IF_NOT_TRUE_LOGI_RETURN(insertRet.second, HKS_ERROR_BUFFER_TOO_SMALL, "reportData insert eventId failed!");
