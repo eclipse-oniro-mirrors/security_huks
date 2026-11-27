@@ -31,11 +31,10 @@
 
 using namespace testing::ext;
 
-void SetMockPropertyFail(bool fail, int32_t errVal);
-
 namespace OHOS {
 namespace Security {
 namespace Huks {
+extern void SetMockPropertyFail(bool fail, int32_t errVal);
 
 static uint64_t g_shellTokenId = 0;
 
@@ -1071,4 +1070,8 @@ HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest031, TestSize.Level0)
     HksFreeParamSet(&paramSet);
     HKS_FREE_BLOB(processInfo.userId);
     HKS_FREE_BLOB(processInfo.processName);
+}
+
+}
+}
 }
