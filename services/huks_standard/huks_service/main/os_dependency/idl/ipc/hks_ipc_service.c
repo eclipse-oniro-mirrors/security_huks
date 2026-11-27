@@ -294,10 +294,9 @@ void HksIpcServiceAuthUkeyPin(const struct HksBlob *srcData, const uint8_t *cont
     struct UKeyInfo ukeyInfo = { .eventId = HKS_EVENT_UKEY_AUTH_PIN, .resourceId = index,
         .detailErrcode = errVal };
     struct HksParam *callAuthUidParam = NULL;
-    if (paramSet != NULL &&
-        HksGetParam(paramSet, HKS_EXT_CRYPTO_TAG_UID, &callAuthUidParam) == HKS_SUCCESS) {
-        ukeyInfo.callAuthUid = callAuthUidParam->int32Param;
-    }
+    HKS_IF_TRUE_EXCU(paramSet != NULL &&
+        HksGetParam(paramSet, HKS_EXT_CRYPTO_TAG_UID, &callAuthUidParam) == HKS_SUCCESS,
+        ukeyInfo.callAuthUid = callAuthUidParam->int32Param);
     struct UKeyCommonInfo ukeyCommon = { .returnCode = ret, .startTime = startTime };
     ReportUKeyEvent(&ukeyInfo, __func__, &processInfo, paramSet, &ukeyCommon);
 
@@ -393,10 +392,9 @@ void HksIpcServiceClearPinAuthState(const struct HksBlob *srcData, const uint8_t
     struct UKeyInfo ukeyInfo = { .eventId = HKS_EVENT_UKEY_CLEAR_PIN_STATE,
         .resourceId = index, .detailErrcode = errVal };
     struct HksParam *callAuthUidParam = NULL;
-    if (paramSet != NULL &&
-        HksGetParam(paramSet, HKS_EXT_CRYPTO_TAG_UID, &callAuthUidParam) == HKS_SUCCESS) {
-        ukeyInfo.callAuthUid = callAuthUidParam->int32Param;
-    }
+    HKS_IF_TRUE_EXCU(paramSet != NULL &&
+        HksGetParam(paramSet, HKS_EXT_CRYPTO_TAG_UID, &callAuthUidParam) == HKS_SUCCESS,
+        ukeyInfo.callAuthUid = callAuthUidParam->int32Param);
     struct UKeyCommonInfo ukeyCommon = { .returnCode = ret, .startTime = startTime };
     ReportUKeyEvent(&ukeyInfo, __func__, &processInfo, paramSet, &ukeyCommon);
 

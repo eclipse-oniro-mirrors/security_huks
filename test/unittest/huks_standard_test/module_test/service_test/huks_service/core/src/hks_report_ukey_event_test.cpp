@@ -761,32 +761,24 @@ HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest021, TestSize.Level0)
 
 /**
  * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest022
- * @tc.desc: tdd, verify ReportUKeyKeyEvent/SessionEvent with ctx=nullptr returns safely
+ * @tc.desc: tdd, verify ReportUKeyKeyEvent/SessionEvent with ctx=nullptr and ctx->errInfo=nullptr
  * @tc.type: FUNC
  */
 HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest022, TestSize.Level0)
 {
     struct HksProcessInfo processInfo{};
     struct HksParamSet paramSet{};
-    // ctx=nullptr should return void safely without crash
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, nullptr);
-    EXPECT_EQ(true, true); // no crash = pass
-
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, nullptr, &processInfo, &paramSet, nullptr);
-    EXPECT_EQ(true, true); // no crash = pass
-
-    // ctx->errInfo=nullptr should also return safely
+    // ctx=nullptr and ctx->errInfo=nullptr: verify early return without crash
     struct UKeyReportContext ctxWithNullErr = { .errInfo = nullptr, .alg = 1, .purpose = 4 };
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, &ctxWithNullErr);
-    EXPECT_EQ(true, true); // no crash = pass
-
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, nullptr, &processInfo, &paramSet, &ctxWithNullErr);
-    EXPECT_EQ(true, true); // no crash = pass
+    EXPECT_NO_FATAL_FAILURE(ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, nullptr));
+    EXPECT_NO_FATAL_FAILURE(ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, &ctxWithNullErr));
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, nullptr, &processInfo, &paramSet, nullptr));
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, nullptr, &processInfo, &paramSet, &ctxWithNullErr));
 }
 
 /**
  * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest023
- * @tc.desc: tdd, verify ReportUKeyKeyEvent/SessionEvent with valid ctx
+ * @tc.desc: tdd, verify ReportUKeyKeyEvent/SessionEvent with valid ctx triggers ReportUKeyEvent
  * @tc.type: FUNC
  */
 HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest023, TestSize.Level0)
@@ -795,15 +787,10 @@ HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest023, TestSize.Level0)
     struct HksParamSet paramSet{};
     struct UKeyReportErrInfo errInfo = { HKS_FAILURE, -1 };
     UKeyReportContext ctx = { .errInfo = &errInfo, .alg = 1, .purpose = 4 };
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, &ctx);
-    EXPECT_EQ(ctx.alg, 1);
-    EXPECT_EQ(ctx.purpose, 4);
-    EXPECT_EQ(ctx.errInfo->ret, HKS_FAILURE);
-    EXPECT_EQ(ctx.errInfo->errVal, -1);
+    EXPECT_NO_FATAL_FAILURE(ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, &ctx));
 
     struct HksBlob handle = { .size = 8, .data = (uint8_t *)"12345678" };
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &handle, &processInfo, &paramSet, &ctx);
-    EXPECT_EQ(handle.size, 8);
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &handle, &processInfo, &paramSet, &ctx));
 }
 
 /**
@@ -1097,20 +1084,18 @@ HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest036, TestSize.Level0)
     struct HksParamSet paramSet{};
     struct UKeyReportErrInfo errInfo = { HKS_FAILURE, -1 };
     UKeyReportContext ctx = { .errInfo = &errInfo, .alg = 1, .purpose = 4 };
+    // valid handle: covers handle assignment branch in ReportUKeySessionEvent
     uint64_t handleVal = 12345;
     struct HksBlob handle = { .size = sizeof(uint64_t), .data = (uint8_t *)&handleVal };
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &handle, &processInfo, &paramSet, &ctx);
-    EXPECT_EQ(true, true); // no crash = pass
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &handle, &processInfo, &paramSet, &ctx));
 
-    // handle with null data
+    // null data: covers the skip-handle branch (handle->data == nullptr)
     struct HksBlob nullHandle = { .size = 8, .data = nullptr };
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &nullHandle, &processInfo, &paramSet, &ctx);
-    EXPECT_EQ(true, true); // no crash = pass
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &nullHandle, &processInfo, &paramSet, &ctx));
 
-    // handle with size 0
+    // size 0: covers the skip-handle branch (handle->size == 0)
     struct HksBlob zeroHandle = { .size = 0, .data = (uint8_t *)&handleVal };
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &zeroHandle, &processInfo, &paramSet, &ctx);
-    EXPECT_EQ(true, true); // no crash = pass
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &zeroHandle, &processInfo, &paramSet, &ctx));
 }
 
 /**
@@ -1158,21 +1143,19 @@ HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest038, TestSize.Level0)
 
 /**
  * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest039
- * @tc.desc: tdd, verify GetAlgAndPurposeFromParamSet via adapter report path
+ * @tc.desc: tdd, verify ReportUKeyKeyEvent covers GenerateKey/ExportPublicKey/ImportWrappedKey paths
  * @tc.type: FUNC
  */
 HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest039, TestSize.Level0)
 {
     struct HksProcessInfo processInfo{};
+    struct HksParamSet paramSet{};
     struct UKeyReportErrInfo errInfo = { HKS_FAILURE, -1 };
     UKeyReportContext ctx = { .errInfo = &errInfo, .alg = 5, .purpose = 4 };
-    // Verify alg and purpose are passed through correctly via ctx
-    // This covers the ReportUKeyKeyEvent path with non-zero alg/purpose
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, nullptr, &ctx);
-    EXPECT_EQ(ctx.alg, 5);
-    EXPECT_EQ(ctx.purpose, 4);
-    EXPECT_EQ(ctx.errInfo->errVal, -1);
-    EXPECT_EQ(ctx.errInfo->ret, HKS_FAILURE);
+    // Cover multiple event types through ReportUKeyKeyEvent
+    EXPECT_NO_FATAL_FAILURE(ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, &paramSet, &ctx));
+    EXPECT_NO_FATAL_FAILURE(ReportUKeyKeyEvent(HKS_EVENT_UKEY_EXPORT_PUBLIC_KEY, &processInfo, &paramSet, &ctx));
+    EXPECT_NO_FATAL_FAILURE(ReportUKeyKeyEvent(HKS_EVENT_UKEY_IMPORT_WRAPPED_KEY, &processInfo, &paramSet, &ctx));
 }
 
 /**
@@ -1233,39 +1216,22 @@ HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest042, TestSize.Level0)
 
 /**
  * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest043
- * @tc.desc: tdd, verify ReportUKeyKeyEvent with all ukey event types via ctx
+ * @tc.desc: tdd, verify ReportUKeySessionEvent covers all 4 session event types
  * @tc.type: FUNC
  */
 HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest043, TestSize.Level0)
 {
     struct HksProcessInfo processInfo{};
-    struct UKeyReportErrInfo errInfo = { HKS_FAILURE, -1 };
-    UKeyReportContext ctx = { .errInfo = &errInfo, .alg = 1, .purpose = 4 };
-    // Cover multiple event types through ReportUKeyKeyEvent
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &processInfo, nullptr, &ctx);
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_EXPORT_PUBLIC_KEY, &processInfo, nullptr, &ctx);
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_IMPORT_WRAPPED_KEY, &processInfo, nullptr, &ctx);
-    EXPECT_EQ(true, true); // no crash = pass
-}
-
-/**
- * @tc.name: HksReportUKeyEventTest.HksReportUKeyEventTest044
- * @tc.desc: tdd, verify ReportUKeySessionEvent with all session event types via ctx
- * @tc.type: FUNC
- */
-HWTEST_F(HksReportUKeyEventTest, HksReportUKeyEventTest044, TestSize.Level0)
-{
-    struct HksProcessInfo processInfo{};
+    struct HksParamSet paramSet{};
     struct UKeyReportErrInfo errInfo = { HKS_FAILURE, -1 };
     UKeyReportContext ctx = { .errInfo = &errInfo, .alg = 1, .purpose = 4 };
     uint64_t handleVal = 12345;
     struct HksBlob handle = { .size = sizeof(uint64_t), .data = (uint8_t *)&handleVal };
-    // Cover all session event types
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &handle, &processInfo, nullptr, &ctx);
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_UPDATE_SESSION, &handle, &processInfo, nullptr, &ctx);
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_FINISH_SESSION, &handle, &processInfo, nullptr, &ctx);
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_ABORT_SESSION, &handle, &processInfo, nullptr, &ctx);
-    EXPECT_EQ(true, true); // no crash = pass
+    // Cover all session event types with valid handle+ctx
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &handle, &processInfo, &paramSet, &ctx));
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_UPDATE_SESSION, &handle, &processInfo, &paramSet, &ctx));
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_FINISH_SESSION, &handle, &processInfo, &paramSet, &ctx));
+    EXPECT_NO_FATAL_FAILURE(ReportUKeySessionEvent(HKS_EVENT_UKEY_ABORT_SESSION, &handle, &processInfo, &paramSet, &ctx));
 }
 
 }

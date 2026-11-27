@@ -102,10 +102,29 @@ int32_t HuksPluginLifeCycleMgr::OnClearUkeyPinAuthStatus(const HksProcessInfo &p
     return HKS_SUCCESS;
 }
 
+static bool g_mockPropertyFail = false;
+static int32_t g_mockPropertyErrVal = 0;
+
+void SetMockPropertyFail(bool fail, int32_t errVal)
+{
+    g_mockPropertyFail = fail;
+    g_mockPropertyErrVal = errVal;
+}
+
 int32_t HuksPluginLifeCycleMgr::OnSetOrGetRemoteProperty(struct HksProcessWithErrorInfo &processAndError,
     enum HksExtPropertyOperation operation, const std::string &index,
     const std::string &propertyId, CppParamSet &paramSet)
 {
+    if (g_mockPropertyFail) {
+        processAndError.errInfo = (struct HksExternalErrorInfo *)calloc(1, sizeof(struct HksExternalErrorInfo));
+        if (processAndError.errInfo != nullptr) {
+            processAndError.errInfo->errVal = g_mockPropertyErrVal;
+            processAndError.errInfo->hasErrorInfo = true;
+            processAndError.errInfo->errorDesc = (char *)"mock error";
+            processAndError.errInfo->errorDescLen = strlen("mock error");
+        }
+        return HKS_FAILURE;
+    }
     return HKS_SUCCESS;
 }
 
