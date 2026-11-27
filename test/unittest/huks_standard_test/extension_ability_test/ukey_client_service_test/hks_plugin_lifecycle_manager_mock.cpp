@@ -120,8 +120,9 @@ int32_t HuksPluginLifeCycleMgr::OnSetOrGetRemoteProperty(struct HksProcessWithEr
         if (processAndError.errInfo != nullptr) {
             processAndError.errInfo->errVal = g_mockPropertyErrVal;
             processAndError.errInfo->hasErrorInfo = true;
-            processAndError.errInfo->errorDesc = (char *)"mock error";
-            processAndError.errInfo->errorDescLen = strlen("mock error");
+            processAndError.errInfo->errorDesc = strdup("mock error");
+            processAndError.errInfo->errorDescLen = (processAndError.errInfo->errorDesc != nullptr) ?
+                strlen(processAndError.errInfo->errorDesc) : 0;
         }
         return HKS_FAILURE;
     }
