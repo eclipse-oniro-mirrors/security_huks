@@ -49,7 +49,7 @@ int32_t HksIpcClearPinStatusAdapter(const struct HksProcessInfo *processInfo, co
     const struct HksParamSet *paramSet, struct HksExternalErrorInfo **errInfo);
 int32_t HksIpcServiceOnSetOrGetRemotePropertyAdapter(const struct HksProcessInfo *processInfo,
     const struct HksExtPropertyOperationInfo *propertyInfo, const struct HksParamSet *paramSet,
-    const uint8_t *remoteObject);
+    const uint8_t *remoteObject, int32_t *outErrVal);
 int32_t HksIpcServiceOnGetResourceIdAdapter(const struct HksProcessInfo *processInfo,
     const struct HksBlob *providerName, const struct HksParamSet *paramSet, struct HksBlob *resourceId,
     struct HksExternalErrorInfo **errInfo);

@@ -19,6 +19,7 @@
 #include "hks_external_error_info.h"
 #include "hks_response.h"
 #include "hks_type.h"
+#include "hks_report_ukey_event.h"
 
 namespace OHOS {
 namespace Security {
@@ -101,10 +102,30 @@ int32_t HuksPluginLifeCycleMgr::OnClearUkeyPinAuthStatus(const HksProcessInfo &p
     return HKS_SUCCESS;
 }
 
+static bool g_mockPropertyFail = false;
+static int32_t g_mockPropertyErrVal = 0;
+
+void SetMockPropertyFail(bool fail, int32_t errVal)
+{
+    g_mockPropertyFail = fail;
+    g_mockPropertyErrVal = errVal;
+}
+
 int32_t HuksPluginLifeCycleMgr::OnSetOrGetRemoteProperty(struct HksProcessWithErrorInfo &processAndError,
     enum HksExtPropertyOperation operation, const std::string &index,
     const std::string &propertyId, CppParamSet &paramSet)
 {
+    if (g_mockPropertyFail) {
+        processAndError.errInfo = (struct HksExternalErrorInfo *)calloc(1, sizeof(struct HksExternalErrorInfo));
+        if (processAndError.errInfo != nullptr) {
+            processAndError.errInfo->errVal = g_mockPropertyErrVal;
+            processAndError.errInfo->hasErrorInfo = true;
+            processAndError.errInfo->errorDesc = strdup("mock error");
+            processAndError.errInfo->errorDescLen = (processAndError.errInfo->errorDesc != nullptr) ?
+                strlen(processAndError.errInfo->errorDesc) : 0;
+        }
+        return HKS_FAILURE;
+    }
     return HKS_SUCCESS;
 }
 
@@ -232,24 +253,24 @@ int32_t HuksPluginLoader::UnLoadPlugins(const struct HksProcessInfo &info, const
 // ==================== ReportUkey mock ====================
 extern "C" {
 
-void ReportUKeyKeyEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet)
+void ReportUKeyKeyEvent(uint32_t eventId, const struct HksProcessInfo *processInfo,
+    const struct HksParamSet *paramSet, const UKeyReportContext *ctx)
 {
     (void)eventId;
-    (void)errInfo;
     (void)processInfo;
     (void)paramSet;
+    (void)ctx;
 }
 
-void ReportUKeySessionEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksBlob *handle, const struct HksProcessInfo *processInfo,
-    const struct HksParamSet *paramSet)
+void ReportUKeySessionEvent(uint32_t eventId, const struct HksBlob *handle,
+    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
+    const UKeyReportContext *ctx)
 {
     (void)eventId;
-    (void)errInfo;
     (void)handle;
     (void)processInfo;
     (void)paramSet;
+    (void)ctx;
 }
 
 void HksSendResponse(const uint8_t *context, int32_t result, const struct HksBlob *response)

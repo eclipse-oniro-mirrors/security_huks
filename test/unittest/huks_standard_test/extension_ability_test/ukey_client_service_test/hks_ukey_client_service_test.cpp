@@ -34,6 +34,7 @@ using namespace testing::ext;
 namespace OHOS {
 namespace Security {
 namespace Huks {
+extern void SetMockPropertyFail(bool fail, int32_t errVal);
 
 static uint64_t g_shellTokenId = 0;
 
@@ -433,19 +434,19 @@ HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest011, TestSize.Level0)
     HksExtPropertyOperationInfo propertyInfoNullRes = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = nullptr, .propertyId = &propBlob };
     EXPECT_EQ(HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfoNullRes,
-        paramSet, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+        paramSet, nullptr, nullptr), HKS_ERROR_INVALID_ARGUMENT);
 
     HksBlob nullDataBlob = { .size = 1, .data = nullptr };
     HksExtPropertyOperationInfo propertyInfoNullData = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = &nullDataBlob, .propertyId = &propBlob };
     EXPECT_EQ(HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfoNullData,
-        paramSet, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+        paramSet, nullptr, nullptr), HKS_ERROR_INVALID_ARGUMENT);
 
     HksBlob emptyBlob = {};
     HksExtPropertyOperationInfo propertyInfoEmpty = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = &emptyBlob, .propertyId = &propBlob };
     EXPECT_EQ(HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfoEmpty,
-        paramSet, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+        paramSet, nullptr, nullptr), HKS_ERROR_INVALID_ARGUMENT);
 
     std::string longRes(1025, 'r');
     HksBlob longResBlob = { .size = static_cast<uint32_t>(longRes.size()),
@@ -453,7 +454,7 @@ HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest011, TestSize.Level0)
     HksExtPropertyOperationInfo propertyInfoLongRes = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = &longResBlob, .propertyId = &propBlob };
     EXPECT_EQ(HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfoLongRes,
-        paramSet, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+        paramSet, nullptr, nullptr), HKS_ERROR_INVALID_ARGUMENT);
 
     HksFreeParamSet(&paramSet);
     HKS_FREE_BLOB(processInfo.userId);
@@ -478,19 +479,19 @@ HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest012, TestSize.Level0)
     HksExtPropertyOperationInfo propertyInfoNullProp = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = &resBlob, .propertyId = nullptr };
     EXPECT_EQ(HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfoNullProp,
-        paramSet, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+        paramSet, nullptr, nullptr), HKS_ERROR_INVALID_ARGUMENT);
 
     HksBlob nullDataBlob = { .size = 1, .data = nullptr };
     HksExtPropertyOperationInfo propertyInfoNullDataProp = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = &resBlob, .propertyId = &nullDataBlob };
     EXPECT_EQ(HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfoNullDataProp,
-        paramSet, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+        paramSet, nullptr, nullptr), HKS_ERROR_INVALID_ARGUMENT);
 
     HksBlob emptyBlob = {};
     HksExtPropertyOperationInfo propertyInfoEmptyProp = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = &resBlob, .propertyId = &emptyBlob };
     EXPECT_EQ(HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfoEmptyProp,
-        paramSet, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+        paramSet, nullptr, nullptr), HKS_ERROR_INVALID_ARGUMENT);
 
     std::string longProp(101, 'p');
     HksBlob longPropBlob = { .size = static_cast<uint32_t>(longProp.size()),
@@ -498,7 +499,7 @@ HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest012, TestSize.Level0)
     HksExtPropertyOperationInfo propertyInfoLongProp = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = &resBlob, .propertyId = &longPropBlob };
     EXPECT_EQ(HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfoLongProp,
-        paramSet, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+        paramSet, nullptr, nullptr), HKS_ERROR_INVALID_ARGUMENT);
 
     HksFreeParamSet(&paramSet);
     HKS_FREE_BLOB(processInfo.userId);
@@ -527,7 +528,7 @@ HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest013, TestSize.Level0)
     HksExtPropertyOperationInfo propertyInfo = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
         .resourceId = &resBlob, .propertyId = &propBlob };
     int32_t ret = HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfo,
-        paramSet, nullptr);
+        paramSet, nullptr, nullptr);
     EXPECT_EQ(ret, HKS_SUCCESS);
 
     HksFreeParamSet(&paramSet);
@@ -927,6 +928,150 @@ HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest026, TestSize.Level0)
     HKS_FREE_BLOB(processInfo.processName);
 }
 
-} // namespace Huks
-} // namespace Security
-} // namespace OHOS
+/**
+* @tc.name: HksUkeyClientServiceTest.HksUkeyClientServiceTest027
+* @tc.desc: GetAlgAndPurposeFromParamSet indirect - paramSet with ALG+PURPOSE
+* @tc.type: FUNC
+*/
+HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest027, TestSize.Level0) {
+    HksProcessInfo processInfo{};
+    HksGetProcessInfoForIPC(&processInfo);
+    HksParamSet *paramSet = nullptr;
+    HksInitParamSet(&paramSet);
+    HksParam params[] = {
+        { .tag = HKS_TAG_ALGORITHM, .uint32Param = HKS_ALG_RSA },
+        { .tag = HKS_TAG_PURPOSE, .uint32Param = HKS_KEY_PURPOSE_SIGN },
+    };
+    HksAddParams(paramSet, params, sizeof(params) / sizeof(params[0]));
+    HksBuildParamSet(&paramSet);
+
+    std::string idx = "key27";
+    HksBlob keyAlias = { .size = static_cast<uint32_t>(idx.size()),
+        .data = const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(idx.data())) };
+    // GenerateKey path calls GetAlgAndPurposeFromParamSet with ALG+PURPOSE found (branch B+D)
+    EXPECT_EQ(HksServiceOnUkeyGenerateKey(&processInfo, &keyAlias, paramSet), HKS_SUCCESS);
+
+    HksFreeParamSet(&paramSet);
+    HKS_FREE_BLOB(processInfo.userId);
+    HKS_FREE_BLOB(processInfo.processName);
+}
+
+/**
+* @tc.name: HksUkeyClientServiceTest.HksUkeyClientServiceTest028
+* @tc.desc: GetAlgAndPurposeFromParamSet indirect - paramSet without ALG/PURPOSE (branch C+E)
+* @tc.type: FUNC
+*/
+HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest028, TestSize.Level0) {
+    HksProcessInfo processInfo{};
+    HksGetProcessInfoForIPC(&processInfo);
+    HksParamSet *paramSet = nullptr;
+    HksInitParamSet(&paramSet);
+    // No ALG or PURPOSE in paramSet → GetAlgAndPurposeFromParamSet leaves alg=0, purpose=0 (branch C+E)
+    HksBuildParamSet(&paramSet);
+
+    std::string idx = "key28";
+    HksBlob keyAlias = { .size = static_cast<uint32_t>(idx.size()),
+        .data = const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(idx.data())) };
+    EXPECT_EQ(HksServiceOnUkeyGenerateKey(&processInfo, &keyAlias, paramSet), HKS_SUCCESS);
+
+    HksFreeParamSet(&paramSet);
+    HKS_FREE_BLOB(processInfo.userId);
+    HKS_FREE_BLOB(processInfo.processName);
+}
+
+/**
+* @tc.name: HksUkeyClientServiceTest.HksUkeyClientServiceTest029
+* @tc.desc: GetAlgAndPurposeFromParamSet indirect - paramSet with ALG but no PURPOSE (branch B+E)
+* @tc.type: FUNC
+*/
+HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest029, TestSize.Level0) {
+    HksProcessInfo processInfo{};
+    HksGetProcessInfoForIPC(&processInfo);
+    HksParamSet *paramSet = nullptr;
+    HksInitParamSet(&paramSet);
+    HksParam params[] = {
+        { .tag = HKS_TAG_ALGORITHM, .uint32Param = HKS_ALG_ED25519 },
+        // No HKS_TAG_PURPOSE → purpose stays 0 (branch B+E)
+    };
+    HksAddParams(paramSet, params, sizeof(params) / sizeof(params[0]));
+    HksBuildParamSet(&paramSet);
+
+    std::string idx = "key29";
+    HksBlob keyAlias = { .size = static_cast<uint32_t>(idx.size()),
+        .data = const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(idx.data())) };
+    EXPECT_EQ(HksServiceOnUkeyGenerateKey(&processInfo, &keyAlias, paramSet), HKS_SUCCESS);
+
+    HksFreeParamSet(&paramSet);
+    HKS_FREE_BLOB(processInfo.userId);
+    HKS_FREE_BLOB(processInfo.processName);
+}
+
+/**
+* @tc.name: HksUkeyClientServiceTest.HksUkeyClientServiceTest030
+* @tc.desc: HksIpcServiceOnSetOrGetRemotePropertyAdapter - Provider fail with errInfo, outErrVal extracted
+* @tc.type: FUNC
+*/
+HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest030, TestSize.Level0) {
+    HksProcessInfo processInfo{};
+    HksGetProcessInfoForIPC(&processInfo);
+    HksParamSet *paramSet = nullptr;
+    HksInitParamSet(&paramSet);
+
+    std::string resStr = "res";
+    HksBlob resBlob = { .size = static_cast<uint32_t>(resStr.size()),
+        .data = const_cast<uint8_t *>(reinterpret_cast<const uint8_t *>(resStr.data())) };
+    std::string propStr = "prop";
+    HksBlob propBlob = { .size = static_cast<uint32_t>(propStr.size()),
+        .data = const_cast<uint8_t *>(reinterpret_cast<const uint8_t *>(propStr.data())) };
+
+    HksExtPropertyOperationInfo propertyInfo = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
+        .resourceId = &resBlob, .propertyId = &propBlob };
+
+    SetMockPropertyFail(true, 34800003);
+    int32_t outErrVal = -999;
+    int32_t ret = HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfo,
+        paramSet, nullptr, &outErrVal);
+    EXPECT_EQ(ret, HKS_SUCCESS);
+    EXPECT_EQ(outErrVal, 34800003);
+    SetMockPropertyFail(false, 0);
+
+    HksFreeParamSet(&paramSet);
+    HKS_FREE_BLOB(processInfo.userId);
+    HKS_FREE_BLOB(processInfo.processName);
+}
+
+/**
+* @tc.name: HksUkeyClientServiceTest.HksUkeyClientServiceTest031
+* @tc.desc: HksIpcServiceOnSetOrGetRemotePropertyAdapter - Provider fail, outErrVal=nullptr
+* @tc.type: FUNC
+*/
+HWTEST_F(HksUkeyClientServiceTest, HksUkeyClientServiceTest031, TestSize.Level0) {
+    HksProcessInfo processInfo{};
+    HksGetProcessInfoForIPC(&processInfo);
+    HksParamSet *paramSet = nullptr;
+    HksInitParamSet(&paramSet);
+
+    std::string resStr = "res2";
+    HksBlob resBlob = { .size = static_cast<uint32_t>(resStr.size()),
+        .data = const_cast<uint8_t *>(reinterpret_cast<const uint8_t *>(resStr.data())) };
+    std::string propStr = "prop2";
+    HksBlob propBlob = { .size = static_cast<uint32_t>(propStr.size()),
+        .data = const_cast<uint8_t *>(reinterpret_cast<const uint8_t *>(propStr.data())) };
+
+    HksExtPropertyOperationInfo propertyInfo = { .operation = HKS_EXT_PROPERTY_OPERATION_GET,
+        .resourceId = &resBlob, .propertyId = &propBlob };
+
+    SetMockPropertyFail(true, 34800001);
+    int32_t ret = HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfo,
+        paramSet, nullptr, nullptr);
+    EXPECT_EQ(ret, HKS_SUCCESS);
+    SetMockPropertyFail(false, 0);
+
+    HksFreeParamSet(&paramSet);
+    HKS_FREE_BLOB(processInfo.userId);
+    HKS_FREE_BLOB(processInfo.processName);
+}
+
+}
+}
+}

@@ -174,7 +174,8 @@ int32_t HksServiceSetOrGetRemoteProperty(const struct HksProcessInfo *processInf
     struct HksParamSet **propertySetOut)
 {
 #ifdef L2_STANDARD
-    return HksIpcServiceOnSetOrGetRemotePropertyAdapter(processInfo, propertyInfo, paramSetIn, NULL);
+int32_t errVal = 0;
+    return HksIpcServiceOnSetOrGetRemotePropertyAdapter(processInfo, propertyInfo, paramSetIn, NULL, &errVal);
 #else
     (void)processInfo;
     (void)propertyInfo;

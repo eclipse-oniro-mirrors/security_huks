@@ -35,6 +35,7 @@ typedef struct UKeyInfo {
     uint32_t eventId;
     uint32_t operation;
     int32_t state;
+    int32_t callAuthUid;
     struct HksBlob providerName;
     struct HksBlob resourceId;
     struct HksBlob propertyId;
@@ -218,6 +219,15 @@ bool HksSetPropertyEventInfoEqual(const struct HksEventInfo *eventInfo1, const s
 
 void HksEventInfoAddForSetProperty(struct HksEventInfo *dstEventInfo, const struct HksEventInfo *srcEventInfo);
 
+/* query ability info */
+int32_t HksQueryAbilityInfoParamSetToEventInfo(const struct HksParamSet *paramSetIn, struct HksEventInfo *eventInfo);
+
+bool HksQueryAbilityInfoNeedReport(const struct HksEventInfo *eventInfo);
+
+bool HksQueryAbilityInfoEventInfoEqual(const struct HksEventInfo *eventInfo1, const struct HksEventInfo *eventInfo2);
+
+void HksEventInfoAddForQueryAbilityInfo(struct HksEventInfo *dstEventInfo, const struct HksEventInfo *srcEventInfo);
+
 #ifdef __cplusplus
 int32_t HksGetAuthPinStateEventInfoToMap(const struct HksEventInfo *eventInfo,
     std::unordered_map<std::string, std::string> &reportData);
@@ -272,6 +282,9 @@ int32_t HksImportWrappedKeyEventInfoToMap(const struct HksEventInfo *eventInfo,
 
 int32_t HksSetPropertyEventInfoToMap(const struct HksEventInfo *eventInfo,
     std::unordered_map<std::string, std::string> &reportData);
+
+int32_t HksQueryAbilityInfoEventInfoToMap(const struct HksEventInfo *eventInfo,
+    std::unordered_map<std::string, std::string> &reportData);
 #endif
 
 #ifdef __cplusplus
@@ -285,12 +298,18 @@ typedef struct UKeyReportErrInfo {
     int32_t errVal;
 } UKeyReportErrInfo;
 
-void ReportUKeySessionEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksBlob *handle, const struct HksProcessInfo *processInfo,
-    const struct HksParamSet *paramSet);
+typedef struct UKeyReportContext {
+    const struct UKeyReportErrInfo *errInfo;
+    uint32_t alg;
+    uint32_t purpose;
+} UKeyReportContext;
 
-void ReportUKeyKeyEvent(uint32_t eventId, const struct UKeyReportErrInfo *errInfo,
-    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet);
+void ReportUKeySessionEvent(uint32_t eventId, const struct HksBlob *handle,
+    const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
+    const UKeyReportContext *ctx);
+
+void ReportUKeyKeyEvent(uint32_t eventId, const struct HksProcessInfo *processInfo,
+    const struct HksParamSet *paramSet, const UKeyReportContext *ctx);
 
 #ifdef __cplusplus
 }

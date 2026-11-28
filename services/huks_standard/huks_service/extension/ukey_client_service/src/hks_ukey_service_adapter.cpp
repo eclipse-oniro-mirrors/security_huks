@@ -27,6 +27,7 @@
 #include "hks_mem.h"
 #include "hks_common_check.h"
 #include "hks_report_ukey_event.h"
+#include "hks_param.h"
 #include "hks_response.h"
 #include "securec.h"
 #include <cstdint>
@@ -46,6 +47,20 @@ static int32_t HksIpcCheckBlob(const struct HksBlob *blob, uint32_t minSize, uin
 }
 
 constexpr uint32_t MAX_SESSION_INDEX_SIZE = 1024;
+
+static void GetAlgAndPurposeFromParamSet(const struct HksParamSet *paramSet, uint32_t *alg, uint32_t *purpose)
+{
+    *alg = 0;
+    *purpose = 0;
+    HKS_IF_TRUE_RETURN_VOID(paramSet == nullptr);
+    struct HksParam *param = nullptr;
+    if (HksGetParam(paramSet, HKS_TAG_ALGORITHM, &param) == HKS_SUCCESS) {
+        *alg = param->uint32Param;
+    }
+    if (HksGetParam(paramSet, HKS_TAG_PURPOSE, &param) == HKS_SUCCESS) {
+        *purpose = param->uint32Param;
+    }
+}
 
 int32_t HksIpcProviderRegAdapter(const struct HksProcessInfo *processInfo, const struct HksBlob *name,
     const struct HksParamSet *paramSet)
@@ -296,8 +311,11 @@ static int32_t RemotePropertyPack(const CppParamSet &cppParamSet,
 
 int32_t HksIpcServiceOnSetOrGetRemotePropertyAdapter(const struct HksProcessInfo *processInfo,
     const struct HksExtPropertyOperationInfo *propertyInfo, const struct HksParamSet *paramSet,
-    const uint8_t *remoteObject)
+    const uint8_t *remoteObject, int32_t *outErrVal)
 {
+    if (outErrVal != nullptr) {
+        *outErrVal = 0;
+    }
     int32_t ret = HksIpcCheckBlob(propertyInfo->resourceId, 1, HKS_EXT_MAX_RESOURCE_ID_LEN);
     HKS_IF_TRUE_LOGE_RETURN(ret != HKS_SUCCESS, ret, "invalid resourceId blob")
 
@@ -317,6 +335,10 @@ int32_t HksIpcServiceOnSetOrGetRemotePropertyAdapter(const struct HksProcessInfo
     ret = pluginManager->OnSetOrGetRemoteProperty(processAndError, propertyInfo->operation, resourceIdStr,
         propertyIdStr, cppParamSet);
     HKS_IF_NOT_SUCC_LOGE(ret, "OnSetOrGetRemoteProperty fail. ret = %" LOG_PUBLIC "d", ret);
+
+    if (outErrVal != nullptr && processAndError.errInfo != nullptr && processAndError.errInfo->hasErrorInfo) {
+        *outErrVal = processAndError.errInfo->errVal;
+    }
 
     std::unique_ptr<uint8_t[]> outData;
     uint32_t outSize = 0;
@@ -406,7 +428,9 @@ int32_t HksServiceOnUkeyGenerateKey(const struct HksProcessInfo *processInfo,
     }
     HksFreeExternalErrorInfo(processAndError.errInfo);
     struct UKeyReportErrInfo reportErr = { ret, errVal };
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, &reportErr, processInfo, paramSet);
+    UKeyReportContext ctx = { .errInfo = &reportErr };
+    GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+    ReportUKeyKeyEvent(HKS_EVENT_UKEY_GENERATE_KEY, processInfo, paramSet, &ctx);
 
     return ret;
 }
@@ -438,7 +462,9 @@ int32_t HksServiceOnUkeyInitSession(const struct HksProcessInfo *processInfo, co
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &reportErr, handle, processInfo, inParamSet);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(inParamSet, &ctx.alg, &ctx.purpose);
+        ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, handle, processInfo, inParamSet, &ctx);
         return ret;
     }
 
@@ -453,8 +479,6 @@ int32_t HksServiceOnUkeyInitSession(const struct HksProcessInfo *processInfo, co
         return HKS_ERROR_COPY_FAIL;
     }
     handle->size = sizeof(uint64_t);
-    struct UKeyReportErrInfo reportErr = { ret, 0 };
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_INIT_SESSION, &reportErr, handle, processInfo, inParamSet);
     return ret;
 }
 
@@ -491,7 +515,9 @@ int32_t HksServiceOnUkeyUpdateSession(const struct HksProcessInfo *processInfo, 
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        ReportUKeySessionEvent(HKS_EVENT_UKEY_UPDATE_SESSION, &reportErr, handle, processInfo, paramSet);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+        ReportUKeySessionEvent(HKS_EVENT_UKEY_UPDATE_SESSION, handle, processInfo, paramSet, &ctx);
         return ret;
     }
 
@@ -508,8 +534,6 @@ int32_t HksServiceOnUkeyUpdateSession(const struct HksProcessInfo *processInfo, 
         return HKS_ERROR_COPY_FAIL;
     }
     outData->size = static_cast<uint32_t>(outdata.size());
-    struct UKeyReportErrInfo reportErr = { ret, 0 };
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_UPDATE_SESSION, &reportErr, handle, processInfo, paramSet);
     return ret;
 }
 
@@ -545,7 +569,9 @@ int32_t HksServiceOnUkeyFinishSession(const struct HksProcessInfo *processInfo, 
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        ReportUKeySessionEvent(HKS_EVENT_UKEY_FINISH_SESSION, &reportErr, handle, processInfo, paramSet);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+        ReportUKeySessionEvent(HKS_EVENT_UKEY_FINISH_SESSION, handle, processInfo, paramSet, &ctx);
         return ret;
     }
 
@@ -562,8 +588,6 @@ int32_t HksServiceOnUkeyFinishSession(const struct HksProcessInfo *processInfo, 
         return HKS_ERROR_COPY_FAIL;
     }
     outData->size = static_cast<uint32_t>(outdata.size());
-    struct UKeyReportErrInfo reportErr = { ret, 0 };
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_FINISH_SESSION, &reportErr, handle, processInfo, paramSet);
     return ret;
 }
 
@@ -592,11 +616,11 @@ int32_t HksServiceOnUkeyAbortSession(const struct HksProcessInfo *processInfo, c
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        ReportUKeySessionEvent(HKS_EVENT_UKEY_ABORT_SESSION, &reportErr, handle, processInfo, paramSet);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+        ReportUKeySessionEvent(HKS_EVENT_UKEY_ABORT_SESSION, handle, processInfo, paramSet, &ctx);
         return ret;
     }
-    struct UKeyReportErrInfo reportErr = { ret, 0 };
-    ReportUKeySessionEvent(HKS_EVENT_UKEY_ABORT_SESSION, &reportErr, handle, processInfo, paramSet);
     return ret;
 }
 
@@ -638,7 +662,9 @@ int32_t HksServiceOnUkeyImportWrappedKey(const struct HksProcessInfo *processInf
     }
     HksFreeExternalErrorInfo(processAndError.errInfo);
     struct UKeyReportErrInfo reportErr = { ret, errVal };
-    ReportUKeyKeyEvent(HKS_EVENT_UKEY_IMPORT_WRAPPED_KEY, &reportErr, processInfo, paramSet);
+    UKeyReportContext ctx = { .errInfo = &reportErr };
+    GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+    ReportUKeyKeyEvent(HKS_EVENT_UKEY_IMPORT_WRAPPED_KEY, processInfo, paramSet, &ctx);
     return ret;
 }
 
@@ -672,7 +698,9 @@ int32_t HksServiceOnUkeyExportPublicKey(const struct HksProcessInfo *processInfo
         }
         HksFreeExternalErrorInfo(processAndError.errInfo);
         struct UKeyReportErrInfo reportErr = { ret, errVal };
-        ReportUKeyKeyEvent(HKS_EVENT_UKEY_EXPORT_PUBLIC_KEY, &reportErr, processInfo, paramSet);
+        UKeyReportContext ctx = { .errInfo = &reportErr };
+        GetAlgAndPurposeFromParamSet(paramSet, &ctx.alg, &ctx.purpose);
+        ReportUKeyKeyEvent(HKS_EVENT_UKEY_EXPORT_PUBLIC_KEY, processInfo, paramSet, &ctx);
         return ret;
     }
 

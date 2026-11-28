@@ -103,12 +103,6 @@ public:
         for (uint32_t i = 0; i < count && it != cacheList.end(); ++i, ++it) {
             if (it->data != nullptr) {
                 FreeCommonEventInfo(it->data);
-                if (IF_UKEY_EVENT(it->data->common.eventId)) {
-                    HKS_FREE(it->data->ukeyInfo.providerName);
-                    HKS_FREE(it->data->ukeyInfo.abilityName);
-                    HKS_FREE(it->data->ukeyInfo.resourceId);
-                    HKS_FREE(it->data->ukeyInfo.propertyId);
-                }
                 if (it->data->common.eventId == HKS_EVENT_DATA_SIZE_STATISTICS) {
                     HKS_FREE(it->data->dataSizeInfo.component);
                     HKS_FREE(it->data->dataSizeInfo.partition);
@@ -299,7 +293,7 @@ private:
             HksExportCertEventInfoToMap,
         },
         {
-            HKS_EVENT_UKSY_GET_REMOTE_PROPERTY,
+            HKS_EVENT_UKEY_GET_REMOTE_PROPERTY,
             HksGetPropertyParamSetToEventInfo,
             HksGetPropertyNeedReport,
             HksGetPropertyEventInfoEqual,
@@ -393,6 +387,14 @@ private:
             HksSetPropertyEventInfoEqual,
             HksEventInfoAddForSetProperty,
             HksSetPropertyEventInfoToMap,
+        },
+        {
+            HKS_EVENT_UKEY_QUERY_ABILITY_INFO,
+            HksQueryAbilityInfoParamSetToEventInfo,
+            HksQueryAbilityInfoNeedReport,
+            HksQueryAbilityInfoEventInfoEqual,
+            HksEventInfoAddForQueryAbilityInfo,
+            HksQueryAbilityInfoEventInfoToMap,
         },
     #endif
         {

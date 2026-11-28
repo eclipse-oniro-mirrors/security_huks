@@ -206,6 +206,9 @@ void HksIpcServiceQueryAbilityInfo(const struct HksBlob *srcData, const uint8_t 
     struct HksParamSet *paramSet = NULL;
     struct HksBlob outBlob = { 0, NULL };
     int32_t ret;
+    int32_t errVal = 0;
+    uint64_t startTime = 0;
+    (void)HksElapsedRealTime(&startTime);
 
     do {
         ret = HksAbilityAndParamSetUnpack(srcData, &resourceId, &abilityInfo, &paramSet);
@@ -232,7 +235,12 @@ void HksIpcServiceQueryAbilityInfo(const struct HksBlob *srcData, const uint8_t 
     } while (0);
 
     HksSendResponse(context, ret, &outBlob);
-    
+
+    struct UKeyInfo ukeyInfo = { .eventId = HKS_EVENT_UKEY_QUERY_ABILITY_INFO,
+        .resourceId = resourceId, .detailErrcode = errVal };
+    struct UKeyCommonInfo ukeyCommon = { .returnCode = ret, .startTime = startTime };
+    ReportUKeyEvent(&ukeyInfo, __func__, &processInfo, paramSet, &ukeyCommon);
+
     HKS_FREE_BLOB(processInfo.processName);
     HKS_FREE_BLOB(processInfo.userId);
     HKS_FREE_BLOB(outBlob);
@@ -285,6 +293,10 @@ void HksIpcServiceAuthUkeyPin(const struct HksBlob *srcData, const uint8_t *cont
 
     struct UKeyInfo ukeyInfo = { .eventId = HKS_EVENT_UKEY_AUTH_PIN, .resourceId = index,
         .detailErrcode = errVal };
+    struct HksParam *callAuthUidParam = NULL;
+    HKS_IF_TRUE_EXCU(paramSet != NULL &&
+        HksGetParam(paramSet, HKS_EXT_CRYPTO_TAG_UID, &callAuthUidParam) == HKS_SUCCESS,
+        ukeyInfo.callAuthUid = callAuthUidParam->int32Param);
     struct UKeyCommonInfo ukeyCommon = { .returnCode = ret, .startTime = startTime };
     ReportUKeyEvent(&ukeyInfo, __func__, &processInfo, paramSet, &ukeyCommon);
 
@@ -356,6 +368,8 @@ void HksIpcServiceClearPinAuthState(const struct HksBlob *srcData, const uint8_t
     struct HksParamSet *paramSet = NULL;
     struct HksProcessInfo processInfo = HKS_PROCESS_INFO_INIT_VALUE;
     struct HksExternalErrorInfo *errInfo = NULL;
+    uint64_t startTime = 0;
+    (void)HksElapsedRealTime(&startTime);
 
     do {
         ret  = HksClearPinAuthStateUnpack(srcData, &index, &paramSet);
@@ -377,7 +391,11 @@ void HksIpcServiceClearPinAuthState(const struct HksBlob *srcData, const uint8_t
 
     struct UKeyInfo ukeyInfo = { .eventId = HKS_EVENT_UKEY_CLEAR_PIN_STATE,
         .resourceId = index, .detailErrcode = errVal };
-    struct UKeyCommonInfo ukeyCommon = { .returnCode = ret };
+    struct HksParam *callAuthUidParam = NULL;
+    HKS_IF_TRUE_EXCU(paramSet != NULL &&
+        HksGetParam(paramSet, HKS_EXT_CRYPTO_TAG_UID, &callAuthUidParam) == HKS_SUCCESS,
+        ukeyInfo.callAuthUid = callAuthUidParam->int32Param);
+    struct UKeyCommonInfo ukeyCommon = { .returnCode = ret, .startTime = startTime };
     ReportUKeyEvent(&ukeyInfo, __func__, &processInfo, paramSet, &ukeyCommon);
 
     HKS_FREE_BLOB(processInfo.processName);
@@ -630,6 +648,7 @@ void HksIpcServiceSetOrGetRemoteProperty(const struct HksBlob *srcData,
 {
 #ifdef HKS_UKEY_EXTENSION_CRYPTO
     int32_t ret;
+    int32_t errVal = 0;
     enum HksExtPropertyOperation operation = HKS_EXT_PROPERTY_OPERATION_GET;
     struct HksBlob resourceId = { 0, NULL };
     struct HksBlob propertyId = { 0, NULL };
@@ -653,13 +672,14 @@ void HksIpcServiceSetOrGetRemoteProperty(const struct HksBlob *srcData,
         propertyInfo.resourceId = &resourceId;
         propertyInfo.propertyId = &propertyId;
 
-        ret = HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfo, paramSet, remoteObject);
+        ret = HksIpcServiceOnSetOrGetRemotePropertyAdapter(&processInfo, &propertyInfo, paramSet, remoteObject,
+            &errVal);
         HKS_IF_NOT_SUCC_LOGE(ret, "HksServiceSetOrGetRemoteProperty fail, ret = %" LOG_PUBLIC "d", ret)
     } while (0);
 
     struct UKeyInfo ukeyInfo = { .eventId = (operation == HKS_EXT_PROPERTY_OPERATION_SET) ?
-        HKS_EVENT_UKEY_SET_REMOTE_PROPERTY : HKS_EVENT_UKSY_GET_REMOTE_PROPERTY,
-        .resourceId = resourceId, .propertyId = propertyId, .detailErrcode = ret };
+        HKS_EVENT_UKEY_SET_REMOTE_PROPERTY : HKS_EVENT_UKEY_GET_REMOTE_PROPERTY,
+        .resourceId = resourceId, .propertyId = propertyId, .detailErrcode = errVal };
     struct UKeyCommonInfo ukeyCommon = { .returnCode = ret, .startTime = startTime };
     ReportUKeyEvent(&ukeyInfo, __func__, &processInfo, paramSet, &ukeyCommon);
 
@@ -695,6 +715,8 @@ void HksIpcServiceGetResourceId(const struct HksBlob *srcData, const uint8_t *co
     struct HksParamSet *paramSet = NULL;
     struct HksProcessInfo processInfo = HKS_PROCESS_INFO_INIT_VALUE;
     struct HksExternalErrorInfo *errInfo = NULL;
+    uint64_t startTime = 0;
+    (void)HksElapsedRealTime(&startTime);
     do {
         ret  = HksUKeyGeneralUnpack(srcData, &providerName, &paramSet);
         HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "HksUKeyGeneralUnpack Ipc in HksIpcServiceGetResourceId fail")
@@ -715,7 +737,7 @@ void HksIpcServiceGetResourceId(const struct HksBlob *srcData, const uint8_t *co
 
     struct UKeyInfo ukeyInfo = { .eventId = HKS_EVENT_UKEY_GET_RESOURCE_ID,
         .resourceId = resourceId, .providerName = providerName, .detailErrcode = errVal };
-    struct UKeyCommonInfo ukeyCommon = { .returnCode = ret };
+    struct UKeyCommonInfo ukeyCommon = { .returnCode = ret, .startTime = startTime };
     ReportUKeyEvent(&ukeyInfo, __func__, &processInfo, paramSet, &ukeyCommon);
 
     HKS_FREE_BLOB(resourceId);
