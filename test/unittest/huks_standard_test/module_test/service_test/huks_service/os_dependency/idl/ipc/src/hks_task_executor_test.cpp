@@ -33,11 +33,28 @@ namespace Test {
 
 class CountingTask : public HksAsyncTask {
 public:
+    // Observable counters and the done signal are shared so they outlive the task object:
+    // the executor destroys the task (executed by a worker, or drained by Stop) before the
+    // test inspects the result, so reading through the raw task pointer would be use-after-free.
+    struct State {
+        std::mutex doneMutex;
+        std::condition_variable doneCv;
+        std::atomic<int> runs{ 0 };
+        std::atomic<int> dones{ 0 };
+        std::atomic<int32_t> lastRet{ 0 };
+
+        void WaitDone()
+        {
+            std::unique_lock<std::mutex> lk(doneMutex);
+            doneCv.wait_for(lk, std::chrono::seconds(10), [this] { return dones.load() > 0; });
+        }
+    };
+
     CountingTask(uint32_t deadline, bool blockUntilReleased) : deadline_(deadline), block_(blockUntilReleased) {}
 
     int32_t Run() override
     {
-        runs_.fetch_add(1);
+        state_->runs.fetch_add(1);
         if (block_) {
             std::unique_lock<std::mutex> lk(m_);
             releaseCv_.wait(lk, [this] { return released_; });
@@ -47,9 +64,9 @@ public:
 
     void OnDone(int32_t ret) override
     {
-        lastRet_.store(ret);
-        dones_.fetch_add(1);
-        doneCv_.notify_all();
+        state_->lastRet.store(ret);
+        state_->dones.fetch_add(1);
+        state_->doneCv.notify_all();
     }
 
     uint32_t DeadlineMs() const override
@@ -64,24 +81,20 @@ public:
         releaseCv_.notify_all();
     }
 
-    void WaitDone()
+    std::shared_ptr<State> GetState() const
     {
-        std::unique_lock<std::mutex> lk(m_);
-        doneCv_.wait_for(lk, std::chrono::seconds(10), [this] { return dones_.load() > 0; });
+        return state_;
     }
 
     static constexpr int32_t kRunRet = 4321;
 
-    std::atomic<int> runs_{ 0 };
-    std::atomic<int> dones_{ 0 };
-    std::atomic<int32_t> lastRet_{ 0 };
     uint32_t deadline_;
     bool block_;
 
 private:
+    std::shared_ptr<State> state_ = std::make_shared<State>();
     std::mutex m_;
     std::condition_variable releaseCv_;
-    std::condition_variable doneCv_;
     bool released_ = false;
 };
 
@@ -150,12 +163,12 @@ HWTEST_F(HksTaskExecutorTest, HksTaskExecutorTest004, TestSize.Level0)
     HksTaskExecutor exec(SmallConfig());
     exec.Start();
     auto task = std::make_unique<CountingTask>(0, false);
-    CountingTask *raw = task.get();
+    auto state = task->GetState();
     ASSERT_EQ(exec.Submit(std::move(task)), HksTaskAccept::OK);
-    raw->WaitDone();
-    ASSERT_EQ(raw->runs_.load(), 1);
-    ASSERT_EQ(raw->dones_.load(), 1);
-    ASSERT_EQ(raw->lastRet_.load(), CountingTask::kRunRet);
+    state->WaitDone();
+    ASSERT_EQ(state->runs.load(), 1);
+    ASSERT_EQ(state->dones.load(), 1);
+    ASSERT_EQ(state->lastRet.load(), CountingTask::kRunRet);
 }
 
 /**
@@ -193,21 +206,18 @@ HWTEST_F(HksTaskExecutorTest, HksTaskExecutorTest006, TestSize.Level0)
     CountingTask *blockerRaw = blocker.get();
     ASSERT_EQ(exec.Submit(std::move(blocker)), HksTaskAccept::OK);
     auto queued = std::make_unique<CountingTask>(0, false);
-    CountingTask *queuedRaw = queued.get();
+    auto queuedState = queued->GetState();
     ASSERT_EQ(exec.Submit(std::move(queued)), HksTaskAccept::OK);
 
     std::thread stopper([&exec] { exec.Stop(); });
     std::this_thread::sleep_for(std::chrono::milliseconds(100));
     auto afterStop = std::make_unique<CountingTask>(0, false);
-    CountingTask *afterStopRaw = afterStop.get();
     ASSERT_EQ(exec.Submit(std::move(afterStop)), HksTaskAccept::STOPPED);
     blockerRaw->Release();
     stopper.join();
     // queued task must have been drained with an error code (not Run's success value)
-    ASSERT_EQ(queuedRaw->dones_.load(), 1);
-    ASSERT_NE(queuedRaw->lastRet_.load(), CountingTask::kRunRet);
-    // afterStop task is owned by caller again (STOPPED); free it explicitly
-    (void)afterStopRaw;
+    ASSERT_EQ(queuedState->dones.load(), 1);
+    ASSERT_NE(queuedState->lastRet.load(), CountingTask::kRunRet);
 }
 
 /**
@@ -243,10 +253,10 @@ HWTEST_F(HksTaskExecutorTest, HksTaskExecutorTest008, TestSize.Level0)
     exec.Stop();
     exec.Start(); // restart
     auto task = std::make_unique<CountingTask>(0, false);
-    CountingTask *raw = task.get();
+    auto state = task->GetState();
     ASSERT_EQ(exec.Submit(std::move(task)), HksTaskAccept::OK);
-    raw->WaitDone();
-    ASSERT_EQ(raw->runs_.load(), 1);
+    state->WaitDone();
+    ASSERT_EQ(state->runs.load(), 1);
     exec.Stop();
 }
 
@@ -276,14 +286,14 @@ HWTEST_F(HksTaskExecutorTest, HksTaskExecutorTest010, TestSize.Level0)
     HksTaskExecutor exec(SmallConfig());
     exec.Start();
     auto first = std::make_unique<CountingTask>(0, false);
-    CountingTask *firstRaw = first.get();
+    auto firstState = first->GetState();
     auto second = std::make_unique<CountingTask>(0, false);
-    CountingTask *secondRaw = second.get();
+    auto secondState = second->GetState();
     ASSERT_EQ(exec.Submit(std::move(first)), HksTaskAccept::OK);
     ASSERT_EQ(exec.Submit(std::move(second)), HksTaskAccept::OK);
-    firstRaw->WaitDone();
-    secondRaw->WaitDone();
-    ASSERT_EQ(firstRaw->dones_.load() + secondRaw->dones_.load(), 2);
+    firstState->WaitDone();
+    secondState->WaitDone();
+    ASSERT_EQ(firstState->dones.load() + secondState->dones.load(), 2);
     exec.Stop();
 }
 } // namespace Test

@@ -208,4 +208,77 @@ HWTEST_F(HksResponseTest, IpcCallingUidAndFrontUser, TestSize.Level0)
     int32_t ret = HksCheckIsFrontUser(100, &isFront);
     EXPECT_EQ(ret, HKS_SUCCESS);
 }
+/**
+ * @tc.name: HksResponseTest.AsyncResultSlotTakeNullResult
+ * @tc.desc: tdd HksAsyncResultSlotTake with null result pointer
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksResponseTest, AsyncResultSlotTakeNullResult, TestSize.Level0)
+{
+    HKS_LOG_I("enter AsyncResultSlotTakeNullResult");
+    HksAsyncResultSlotSetEnabled(false);
+    struct HksBlob response = { 0, nullptr };
+    HksAsyncResultSlotTake(nullptr, &response);
+    EXPECT_EQ(response.data, nullptr);
+    EXPECT_EQ(response.size, 0u);
+}
+
+/**
+ * @tc.name: HksResponseTest.AsyncResultSlotTakeNullResponse
+ * @tc.desc: tdd HksAsyncResultSlotTake with null response pointer
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksResponseTest, AsyncResultSlotTakeNullResponse, TestSize.Level0)
+{
+    HKS_LOG_I("enter AsyncResultSlotTakeNullResponse");
+    HksAsyncResultSlotSetEnabled(true);
+    int32_t result = 123;
+    HksAsyncResultSlotTake(&result, nullptr);
+    EXPECT_EQ(result, 0);
+}
+
+/**
+ * @tc.name: HksResponseTest.AsyncResultSlotCaptureFirstWins
+ * @tc.desc: tdd HksSendResponse null context captures only the first result
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksResponseTest, AsyncResultSlotCaptureFirstWins, TestSize.Level0)
+{
+    HKS_LOG_I("enter AsyncResultSlotCaptureFirstWins");
+    uint8_t payload[] = { 0xAA, 0xBB };
+    struct HksBlob blob1 = { sizeof(payload), payload };
+    uint8_t payload2[] = { 0xCC, 0xDD };
+    struct HksBlob blob2 = { sizeof(payload2), payload2 };
+    HksAsyncResultSlotSetEnabled(true);
+    HksSendResponse(nullptr, 111, &blob1);
+    HksSendResponse(nullptr, 222, &blob2);
+    int32_t result = 0;
+    struct HksBlob response = { 0, nullptr };
+    HksAsyncResultSlotTake(&result, &response);
+    EXPECT_EQ(result, 111);
+    ASSERT_NE(response.data, nullptr);
+    EXPECT_EQ(response.size, sizeof(payload));
+    EXPECT_EQ(response.data[0], 0xAA);
+    HKS_FREE_BLOB(response);
+}
+
+/**
+ * @tc.name: HksResponseTest.AsyncResultSlotSetEnabledClearsResidue
+ * @tc.desc: tdd HksAsyncResultSlotSetEnabled(true) clears previous captured residue
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksResponseTest, AsyncResultSlotSetEnabledClearsResidue, TestSize.Level0)
+{
+    HKS_LOG_I("enter AsyncResultSlotSetEnabledClearsResidue");
+    uint8_t payload[] = { 0x11, 0x22 };
+    struct HksBlob blob = { sizeof(payload), payload };
+    HksAsyncResultSlotSetEnabled(true);
+    HksSendResponse(nullptr, 10, &blob);
+    HksAsyncResultSlotSetEnabled(true);
+    int32_t result = 0;
+    struct HksBlob response = { 0, nullptr };
+    HksAsyncResultSlotTake(&result, &response);
+    EXPECT_EQ(result, 0);
+    EXPECT_EQ(response.data, nullptr);
+}
 } // namespace Unittest::HksResponseTest
