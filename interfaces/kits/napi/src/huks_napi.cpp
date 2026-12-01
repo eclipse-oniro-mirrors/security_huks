@@ -725,7 +725,7 @@ static napi_value CreateHuksRsaPssSaltLenType(napi_env env)
     return rsaPssSaltLenType;
 }
 
-static napi_value CreateHuksPqcSigMode(napi_env env)
+static napi_value CreateHuksPQCSigMode(napi_env env)
 {
     napi_value pqcSigMode = nullptr;
     NAPI_CALL(env, napi_create_object(env, &pqcSigMode));
@@ -850,7 +850,7 @@ static napi_value HuksNapiRegister(napi_env env, napi_value exports)
         DECLARE_NAPI_PROPERTY("HuksAuthStorageLevel", CreateHuksAuthStorageLevel(env)),
         DECLARE_NAPI_PROPERTY("HuksKeyWrapType", CreateHuksKeyWrapType(env)),
         DECLARE_NAPI_PROPERTY("HuksKeySecurityLevel", CreateHuksKeySecurityLevel(env)),
-        DECLARE_NAPI_PROPERTY("HuksPqcSigMode", CreateHuksPqcSigMode(env)),
+        DECLARE_NAPI_PROPERTY("HuksPQCSigMode", CreateHuksPQCSigMode(env)),
     };
     napi_property_descriptor desc[HKS_ARRAY_SIZE(NAPI_FUNC_DESC) + HKS_ARRAY_SIZE(propDesc)];
 
