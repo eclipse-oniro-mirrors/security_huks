@@ -26,6 +26,7 @@ ohos_unittest("service_ipc_test") {
     "src/huks_ipc_serialization_test.cpp",
     "src/huks_ipc_service_test.cpp",
     "src/hks_permission_check_test.cpp",
+    "src/hks_ipc_check_test.cpp",
     "src/hks_ipc_service_cert_chain_test.cpp",
     "src/hks_message_handler_find_test.cpp",
     "src/hks_response_test.cpp",
