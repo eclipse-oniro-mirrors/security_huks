@@ -18,6 +18,7 @@
 #include <gtest/gtest.h>
 #include <securec.h>
 
+#include "hks_error_code.h"
 #include "native_huks_api.h"
 #include "native_huks_param.h"
 #include "native_huks_type.h"
