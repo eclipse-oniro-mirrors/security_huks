@@ -73,6 +73,7 @@ if (huks_enable_ukey_config == true) {
       "os_account:os_account_innerkits",
       "node:node_header_notice",
       "libuv:uv",
+      "samgr:samgr_proxy",
     ]
 
     defines = [ "private=public" ]
