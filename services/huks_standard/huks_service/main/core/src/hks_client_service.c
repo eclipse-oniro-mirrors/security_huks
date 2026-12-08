@@ -58,7 +58,6 @@
 #include "huks_access.h"
 #include "hks_util.h"
 #ifdef HKS_UKEY_EXTENSION_CRYPTO
-
 #include "hks_ukey_check.h"
 #endif
 
@@ -1725,7 +1724,6 @@ int32_t HksServiceListAliases(const struct HksProcessInfo *processInfo, const st
     return HKS_SUCCESS;
 #endif
 }
-
 
 int32_t HksServiceRenameKeyAlias(const struct HksProcessInfo *processInfo, const struct HksBlob *oldKeyAlias,
     const struct HksParamSet *paramSet, const struct HksBlob *newKeyAlias)
