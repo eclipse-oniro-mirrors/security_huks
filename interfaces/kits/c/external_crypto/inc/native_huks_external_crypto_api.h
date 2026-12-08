@@ -63,7 +63,8 @@ extern "C" {
  *         {@link OH_Huks_ErrCode#OH_HUKS_ERR_CODE_ILLEGAL_ARGUMENT} 12000018 - If providerName or paramSet is invalid.
  *         {@link OH_Huks_ErrCode#OH_HUKS_ERR_CODE_ITEM_NOT_EXIST} 12000019 - If the provider is already registered.
  *         {@link OH_Huks_ErrCode#OH_HUKS_ERR_CODE_EXTERNAL_ERROR} 12000020 - If an error occured in
- *     the dependent module.
+ *     the dependent module, or the provider is rejected by the crypto extension policy before the
+ *     device is first unlocked (PC only).
  * @since 22
  */
 struct OH_Huks_Result OH_Huks_RegisterProvider(

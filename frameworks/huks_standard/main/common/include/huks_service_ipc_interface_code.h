@@ -74,6 +74,7 @@ enum HksIpcInterfaceCode {
 
     HKS_MSG_ENCAPSULATE,
     HKS_MSG_DECAPSULATE,
+    HKS_MSG_SET_CRYPTO_EXTENSION_POLICY,
     /* new cmd type must be added before HKS_MSG_MAX */
     HKS_MSG_MAX,
 };

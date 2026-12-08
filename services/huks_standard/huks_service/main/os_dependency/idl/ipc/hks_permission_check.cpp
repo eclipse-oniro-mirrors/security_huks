@@ -90,6 +90,16 @@ int32_t SensitivePermissionCheck(const char *permission)
 }
 
 #ifdef HKS_UKEY_EXTENSION_CRYPTO
+int32_t HksCheckEnterpriseAuthCaller(void)
+{
+    auto callingUid = HksGetEffectiveCallingUid();
+    if (callingUid == ENTERPRISE_AUTH_UID) {
+        return HKS_SUCCESS;
+    }
+    HKS_LOG_E("caller %" LOG_PUBLIC "u is not enterprise auth sa", callingUid);
+    return HKS_ERROR_NO_PERMISSION;
+}
+
 int32_t CheckUkeyAuthPinType(void)
 {
     auto callingUid = HksGetEffectiveCallingUid();

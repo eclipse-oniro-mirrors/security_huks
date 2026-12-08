@@ -1176,6 +1176,13 @@ static struct HksError g_errCodeTable[] = {
             .errorMsg = "The field type in CryptoExtensionAbility return value does not match expected type.",
             .data = NULL
         }
+    }, {
+        .innerErrCode = HKS_ERROR_NOT_IN_POLICY_LIST,
+        .hksResult = {
+            .errorCode = HUKS_ERR_CODE_DEPENDENT_MODULES_ERROR,
+            .errorMsg = "register rejected: the crypto extension is not in the policy list before the device is first unlocked.",
+            .data = NULL
+        }
     }
 };
 

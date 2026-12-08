@@ -1421,6 +1421,16 @@ HKS_API_EXPORT int32_t HksStorageExist(const struct HksBlob *keyAlias, const str
     return HksClientStorageExist(keyAlias, paramSet);
 }
 
+HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
+    const struct HksBlob *cryptoAbilityName)
+{
+    HKS_LOG_D("enter SetCryptoExtensionPolicy");
+    if ((bundleName == NULL) || (cryptoAbilityName == NULL)) {
+        return HKS_ERROR_NULL_POINTER;
+    }
+    return HksClientSetCryptoExtensionPolicy(userId, bundleName, cryptoAbilityName);
+}
+
 HKS_API_EXPORT const char *HksGetErrorMsg(void)
 {
     HKS_LOG_D("enter GetErrorMsg");

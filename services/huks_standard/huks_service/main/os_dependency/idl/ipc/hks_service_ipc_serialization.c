@@ -700,6 +700,26 @@ int32_t HksListAliasesUnpack(const struct HksBlob *srcData, struct HksParamSet *
     return ret;
 }
 
+int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t *userId,
+    struct HksBlob *bundleName, struct HksBlob *abilityName)
+{
+    uint32_t offset = 0;
+    uint32_t userIdTmp = 0;
+    int32_t ret;
+    do {
+        ret = GetUint32FromBuffer(&userIdTmp, srcData, &offset);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get userId failed!")
+        *userId = (int32_t)userIdTmp;
+
+        ret = GetBlobFromBuffer(bundleName, srcData, &offset);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get bundleName failed!")
+
+        ret = GetBlobFromBuffer(abilityName, srcData, &offset);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get abilityName failed!")
+    } while (0);
+    return ret;
+}
+
 static int32_t HksCopyExtCertInfosAndCntToBlob(const struct HksExtCertInfo *srcCerts, uint32_t cnt,
     struct HksBlob *destBlob)
 {

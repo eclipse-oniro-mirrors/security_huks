@@ -138,6 +138,7 @@ void HksServiceDeleteProcessInfo(const struct HksProcessInfo *processInfo, bool 
 int32_t HksServiceListAliases(const struct HksProcessInfo *processInfo, const struct HksParamSet *paramSet,
     struct HksKeyAliasSet **outData);
 
+
 int32_t HksServiceRenameKeyAlias(const struct HksProcessInfo *processInfo, const struct HksBlob *oldKeyAlias,
     const struct HksParamSet *paramSet, const struct HksBlob *newKeyAlias);
 

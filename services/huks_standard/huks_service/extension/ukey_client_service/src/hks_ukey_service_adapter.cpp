@@ -76,6 +76,24 @@ int32_t HksIpcProviderRegAdapter(const struct HksProcessInfo *processInfo, const
     return pluginManager->RegisterProvider(*processInfo, cppresourceId, cppParamSet);
 }
 
+int32_t HksIpcSetCryptoExtPolicyAdapter(int32_t userId, const struct HksBlob *bundleName,
+    const struct HksBlob *abilityName)
+{
+    // minimal defensive check (null/empty guards the string construction); the authoritative
+    // validation (userId range and length limits) is the class contract in SetCryptoExtPolicy
+    if (bundleName == nullptr || bundleName->data == nullptr || bundleName->size == 0 ||
+        abilityName == nullptr || abilityName->data == nullptr || abilityName->size == 0) {
+        return HKS_ERROR_INVALID_ARGUMENT;
+    }
+
+    std::string cppBundleName(reinterpret_cast<const char*>(bundleName->data), bundleName->size);
+    std::string cppAbilityName(reinterpret_cast<const char*>(abilityName->data), abilityName->size);
+
+    auto pluginManager = OHOS::Security::Huks::HuksPluginLifeCycleMgr::GetInstanceWrapper();
+    HKS_IF_TRUE_LOGE_RETURN(pluginManager == nullptr, HKS_ERROR_NULL_POINTER, "Failed to get PluginManager instance.")
+    return pluginManager->SetCryptoExtPolicy(userId, cppBundleName, cppAbilityName);
+}
+
 int32_t HksIpcProviderUnregAdapter(const struct HksProcessInfo *processInfo, const struct HksBlob *name,
     const struct HksParamSet *paramSet)
 {

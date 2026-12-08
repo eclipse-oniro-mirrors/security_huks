@@ -132,6 +132,9 @@ int32_t HksClientWrapKey(const struct HksBlob *keyAlias, const struct HksParamSe
 int32_t HksClientUnwrapKey(const struct HksBlob *keyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *wrappedKey);
 
+int32_t HksClientSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
+    const struct HksBlob *abilityName);
+
 int32_t HksClientEncapsulate(const struct HksBlob *keyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *sharedKeyAlias, const struct HksParamSet *sharedKeyParamSet,
     struct HksEncapsulationResult *encapResult);

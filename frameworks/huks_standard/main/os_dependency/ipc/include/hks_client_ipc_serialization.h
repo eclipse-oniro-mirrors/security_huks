@@ -108,6 +108,12 @@ int32_t HksRemotePropertyUnpackFromService(const struct HksBlob *srcBlob, struct
 
 int32_t HksListAliasesPack(const struct HksParamSet *srcParamSet, struct HksBlob *destData);
 
+int32_t HksSetCryptoExtensionPolicyPack(int32_t userId, const struct HksBlob *bundleName,
+    const struct HksBlob *abilityName, struct HksBlob *destData);
+
+int32_t HksSetCryptoExtensionPolicyPack(int32_t userId, const struct HksBlob *bundleName,
+    const struct HksBlob *abilityName, struct HksBlob *destData);
+
 int32_t HksListAliasesUnpackFromService(const struct HksBlob *srcData, struct HksKeyAliasSet **destData);
 
 int32_t HksRenameKeyAliasPack(const struct HksBlob *oldKeyAlias, const struct HksBlob *newKeyAlias,

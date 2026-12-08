@@ -776,6 +776,26 @@ int32_t HksListAliasesPack(const struct HksParamSet *srcParamSet, struct HksBlob
     return HKS_SUCCESS;
 }
 
+int32_t HksSetCryptoExtensionPolicyPack(int32_t userId, const struct HksBlob *bundleName,
+    const struct HksBlob *abilityName, struct HksBlob *destData)
+{
+    destData->size = sizeof(uint32_t) + sizeof(bundleName->size) + ALIGN_SIZE(bundleName->size) +
+        sizeof(abilityName->size) + ALIGN_SIZE(abilityName->size);
+    destData->data = (uint8_t *)HksMalloc(destData->size);
+    HKS_IF_NULL_LOGE_RETURN(destData->data, HKS_ERROR_MALLOC_FAIL, "malloc inBlob fail")
+
+    uint32_t offset = 0;
+    int32_t ret = CopyUint32ToBuffer((uint32_t)userId, destData, &offset);
+    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "copy userId failed")
+
+    ret = CopyBlobToBuffer(bundleName, destData, &offset);
+    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "copy bundleName failed")
+
+    ret = CopyBlobToBuffer(abilityName, destData, &offset);
+    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "copy abilityName failed")
+    return HKS_SUCCESS;
+}
+
 int32_t HksListAliasesUnpackFromService(const struct HksBlob *srcBlob, struct HksKeyAliasSet **destData)
 {
     HKS_IF_TRUE_RETURN(srcBlob->size == 0, HKS_SUCCESS)

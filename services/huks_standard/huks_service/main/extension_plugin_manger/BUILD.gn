@@ -36,6 +36,7 @@ if (os_level == "standard") {
       "//base/security/huks/frameworks/huks_standard/main/common/include",  # hks_task_executor.h
       "//base/security/huks/services/huks_standard/huks_service/extension/ukey/common/inc",
       "//base/security/huks/services/huks_standard/huks_service/extension/ukey/ext_life_cycle_manger/inc",
+      "//base/security/huks/services/huks_standard/huks_service/main/systemapi_wrap/bms/include",
     ]
     public_configs = [ ":huks_ext_plugin_manager_config" ]
     sources = [
@@ -48,6 +49,11 @@ if (os_level == "standard") {
       "//base/security/huks/frameworks/huks_standard/main/os_dependency:libhuks_mem_standard_static",
       "//base/security/huks/services/huks_standard/huks_service/extension/ukey/common:libhuks_ukey_common_static",
     ]
+
+    if (huks_enable_bfu_register_guard == true) {
+      defines = [ "HKS_BFU_REGISTER_GUARD" ]
+      external_deps += [ "os_account:os_account_innerkits" ]
+    }
 
     cflags = []
 

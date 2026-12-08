@@ -18,6 +18,18 @@
 #include "hks_cfi.h"
 #include "hks_ukey_common.h"
 #include <thread>
+#include <mutex>
+
+#include "hks_base_check.h"
+#include "hks_log.h"
+#include "hks_tag.h"
+
+#ifdef HKS_BFU_REGISTER_GUARD
+#include "hks_bms_api_wrap.h"
+#ifdef HAS_OS_ACCOUNT_PART
+#include "os_account_manager.h"
+#endif
+#endif
 
 #define NO_EXTENSION 0
 #define ONE_EXTENSION 1
@@ -58,6 +70,13 @@ int32_t HuksPluginLifeCycleMgr::RegisterProvider(const struct HksProcessInfo &in
     const std::string &providerName, const CppParamSet &paramSet)
 {
     int32_t ret;
+#ifdef HKS_BFU_REGISTER_GUARD
+    // BFU register guard runs before soMutex/dlopen: policy-hit or already-unlocked proceed,
+    // otherwise the register is rejected (see TDD-CryptoExtPolicyBFUGuard).
+    ret = CheckCryptoExtRegisterGuard(info, paramSet);
+    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "crypto ext register guard reject")
+#endif
+
     std::unique_lock<std::mutex> lock(soMutex);
     auto pluginLoader = HuksPluginLoader::GetInstanceWrapper();
     if (m_refCount.load() == NO_EXTENSION) {
@@ -544,6 +563,77 @@ ENABLE_CFI(int32_t HuksPluginLifeCycleMgr::OnGetResourceId(const HksProcessInfo 
     HKS_LOG_I("get resource id success");
     return HKS_SUCCESS;
 }
+
+// ===== crypto extension policy (in-memory, see TDD-SetCryptoExtensionPolicy) =====
+
+int32_t HuksPluginLifeCycleMgr::SetCryptoExtPolicy(int32_t userId, const std::string &bundleName,
+    const std::string &abilityName)
+{
+    if (userId < 0 || userId >= HKS_ROOT_USER_UPPERBOUND || bundleName.empty() ||
+        bundleName.size() > HKS_CRYPTO_EXT_BUNDLE_NAME_MAX_SIZE || abilityName.empty() ||
+        abilityName.size() > HKS_CRYPTO_EXT_ABILITY_NAME_MAX_SIZE) {
+        return HKS_ERROR_INVALID_ARGUMENT;
+    }
+    const std::string policyKey = bundleName + "#" + abilityName;
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    auto &policySet = m_cryptoExtPolicyMap_[userId];
+    if (policySet.find(policyKey) != policySet.end()) {
+        // duplicate is a confirmed success: keep the table unchanged (see TDD decision)
+        HKS_LOG_I("crypto ext policy already exist, userId %" LOG_PUBLIC "d", userId);
+        return HKS_SUCCESS;
+    }
+    if (policySet.size() >= HKS_CRYPTO_EXT_MAX_PER_USER) {
+        HKS_LOG_E("crypto ext policy exceed limit, userId %" LOG_PUBLIC "d", userId);
+        return HKS_ERROR_EXCEED_LIMIT;
+    }
+    policySet.insert(policyKey);
+    return HKS_SUCCESS;
+}
+
+bool HuksPluginLifeCycleMgr::QueryCryptoExtPolicy(int32_t userId, const std::string &bundleName,
+    const std::string &abilityName) const
+{
+    if (userId < 0 || bundleName.empty() || abilityName.empty()) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    auto it = m_cryptoExtPolicyMap_.find(userId);
+    return (it != m_cryptoExtPolicyMap_.end()) &&
+        (it->second.count(bundleName + "#" + abilityName) > 0);
+}
+
+void HuksPluginLifeCycleMgr::ClearCryptoExtPolicy()
+{
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    m_cryptoExtPolicyMap_.clear();
+}
+
+#ifdef HKS_BFU_REGISTER_GUARD
+int32_t HuksPluginLifeCycleMgr::CheckCryptoExtRegisterGuard(const struct HksProcessInfo &info,
+    const CppParamSet &paramSet)
+{
+    // step 1: query the policy list first - hit proceeds without touching the unlock state
+    auto abilityName = paramSet.GetParam<HKS_EXT_CRYPTO_TAG_ABILITY_NAME>();
+    if (abilityName.first != HKS_SUCCESS) {
+        return HKS_SUCCESS;   // missing ability name: leave it to the existing flow
+    }
+    std::string bundleName;
+    (void)HksGetBundleNameFromUid(info.uidInt, bundleName);   // empty on failure = not hit
+    std::string ability(abilityName.second.begin(), abilityName.second.end());
+    if (QueryCryptoExtPolicy(info.userIdInt, bundleName, ability)) {
+        return HKS_SUCCESS;
+    }
+    // step 2: not in the list - check whether the device is first-unlocked
+    bool isVerified = false;
+#ifdef HAS_OS_ACCOUNT_PART
+    OHOS::AccountSA::OsAccountManager::IsOsAccountVerified(info.userIdInt, isVerified);
+#endif
+    if (isVerified) {
+        return HKS_SUCCESS;   // after first unlock: proceed (same as before)
+    }
+    return HKS_ERROR_NOT_IN_POLICY_LIST;   // not in list && before first unlock -> NDK 12000020
+}
+#endif
 
 }
 }

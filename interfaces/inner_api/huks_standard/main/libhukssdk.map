@@ -91,5 +91,6 @@
     HksGetUkeyGlobalInfo;
     HksSetUkeyGlobalInfo;
     HksClearUkeyGlobalInfo;
+    HksSetCryptoExtensionPolicy;
   local: *;
 };
