@@ -631,7 +631,7 @@ int32_t HuksPluginLifeCycleMgr::CheckCryptoExtRegisterGuard(const struct HksProc
     if (isVerified) {
         return HKS_SUCCESS;   // after first unlock: proceed (same as before)
     }
-    return HKS_ERROR_NOT_IN_POLICY_LIST;   // not in list && before first unlock -> NDK 12000020
+    return HKS_ERROR_NOT_IN_POLICY_LIST;   // not in list && before first unlock -> formal error code 12000020
 }
 #endif
 

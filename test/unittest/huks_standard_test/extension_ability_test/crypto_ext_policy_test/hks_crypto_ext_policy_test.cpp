@@ -260,7 +260,7 @@ HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest011, TestSize.Level0)
 
 /**
  * @tc.name: HksCryptoExtPolicyTest.HksCryptoExtPolicyTest012
- * @tc.desc: tdd error code conversion, HKS_ERROR_NOT_IN_POLICY_LIST maps to NDK 12000020 with detailed msg
+ * @tc.desc: tdd error code conversion, HKS_ERROR_NOT_IN_POLICY_LIST maps to formal error code 12000020
  * @tc.type: FUNC
  */
 HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest012, TestSize.Level0)
