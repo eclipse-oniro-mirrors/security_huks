@@ -607,9 +607,7 @@ void HuksPluginLifeCycleMgr::ClearCryptoExtPolicy()
     std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
     m_cryptoExtPolicyMap_.clear();
 }
-#endif
 
-#ifdef HKS_BFU_REGISTER_GUARD
 int32_t HuksPluginLifeCycleMgr::CheckCryptoExtRegisterGuard(const struct HksProcessInfo &info,
     const CppParamSet &paramSet)
 {
