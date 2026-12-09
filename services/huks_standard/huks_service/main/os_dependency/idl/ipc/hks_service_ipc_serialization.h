@@ -98,7 +98,10 @@ int32_t HksParamSetToParams(const struct HksParamSet *paramSet, struct HksParamO
 int32_t HksListAliasesUnpack(const struct HksBlob *srcData, struct HksParamSet **paramSet);
 
 #ifdef HKS_BFU_REGISTER_GUARD
+int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t *userId,
+    struct HksBlob *bundleName, struct HksBlob *abilityName);
 #endif
+
 
 
 int32_t HksCertificatesPackFromService(const struct HksExtCertInfoSet *certs, struct HksBlob *destData);

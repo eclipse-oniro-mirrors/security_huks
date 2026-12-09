@@ -1424,11 +1424,11 @@ HKS_API_EXPORT int32_t HksStorageExist(const struct HksBlob *keyAlias, const str
 HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *cryptoAbilityName)
 {
+    HKS_LOG_D("enter SetCryptoExtensionPolicy");
     if ((bundleName == NULL) || (cryptoAbilityName == NULL)) {
         return HKS_ERROR_NULL_POINTER;
     }
-#ifdef HKS_SUPPORT_API_SET_CRYPTO_EXTENSION_POLICY
-    HKS_LOG_D("enter SetCryptoExtensionPolicy");
+#ifdef HKS_BFU_REGISTER_GUARD
     return HksClientSetCryptoExtensionPolicy(userId, bundleName, cryptoAbilityName);
 #else
     (void)userId;

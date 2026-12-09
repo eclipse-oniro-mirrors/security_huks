@@ -171,6 +171,7 @@ HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest008, TestSize.Level0)
 {
     EXPECT_EQ(GetMgr()->SetCryptoExtPolicy(0, "provider0", "ability0"), HKS_SUCCESS);
     EXPECT_EQ(GetMgr()->SetCryptoExtPolicy(0, "provider1", "ability1"), HKS_SUCCESS);
+    EXPECT_EQ(GetMgr()->SetCryptoExtPolicy(0, "provider2", "ability2"), HKS_SUCCESS);
     EXPECT_EQ(GetMgr()->SetCryptoExtPolicy(0, "provider0", "ability1"), HKS_ERROR_EXCEED_LIMIT);
 
     // user 1 has its own quota
@@ -187,6 +188,7 @@ HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest009, TestSize.Level0)
 {
     EXPECT_EQ(GetMgr()->SetCryptoExtPolicy(0, "provider0", "ability0"), HKS_SUCCESS);
     EXPECT_EQ(GetMgr()->SetCryptoExtPolicy(0, "provider1", "ability1"), HKS_SUCCESS);
+    EXPECT_EQ(GetMgr()->SetCryptoExtPolicy(0, "provider2", "ability2"), HKS_SUCCESS);
     EXPECT_EQ(GetMgr()->SetCryptoExtPolicy(0, "provider1", "ability0"), HKS_ERROR_EXCEED_LIMIT);
 
     GetMgr()->ClearCryptoExtPolicy();
@@ -209,7 +211,7 @@ HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest010, TestSize.Level0)
     std::vector<std::thread> workers;
 
     for (int32_t i = 0; i < threadCount; ++i) {
-        workers.emplace_back([i, userId, &successCount, &exceedCount]() {
+        workers.emplace_back([i, &successCount, &exceedCount]() {
             std::string bundle = "provider" + std::to_string(i);
             std::string ability = "ability" + std::to_string(i);
             int32_t ret = GetMgr()->SetCryptoExtPolicy(userId, bundle, ability);
