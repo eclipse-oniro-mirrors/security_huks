@@ -102,8 +102,6 @@ int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t
     struct HksBlob *bundleName, struct HksBlob *abilityName);
 #endif
 
-
-
 int32_t HksCertificatesPackFromService(const struct HksExtCertInfoSet *certs, struct HksBlob *destData);
 
 int32_t HksListAliasesPackFromService(const struct HksKeyAliasSet *aliasSet, struct HksBlob *destData);

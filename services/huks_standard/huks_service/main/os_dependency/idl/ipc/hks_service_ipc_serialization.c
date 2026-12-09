@@ -722,7 +722,6 @@ int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t
 }
 #endif
 
-
 static int32_t HksCopyExtCertInfosAndCntToBlob(const struct HksExtCertInfo *srcCerts, uint32_t cnt,
     struct HksBlob *destBlob)
 {

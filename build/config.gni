@@ -115,7 +115,6 @@ declare_args() {
   # whether enable BFU register guard for crypto ext, PC only
   huks_enable_bfu_register_guard = false
 
-
   # whether enable huks hisilicon cipher in system in small
   huks_enable_hisilicon_cipher_in_small = false
 
