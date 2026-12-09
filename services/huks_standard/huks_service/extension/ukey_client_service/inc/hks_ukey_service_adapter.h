@@ -54,9 +54,11 @@ int32_t HksIpcServiceOnGetResourceIdAdapter(const struct HksProcessInfo *process
     const struct HksBlob *providerName, const struct HksParamSet *paramSet, struct HksBlob *resourceId,
     struct HksExternalErrorInfo **errInfo);
 
+#ifdef HKS_BFU_REGISTER_GUARD
 /* set crypto extension policy (enterprise auth sa only, caller identity checked at IPC handler) */
 int32_t HksIpcSetCryptoExtPolicyAdapter(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *abilityName);
+#endif
 
 int32_t HksServiceOnUkeyGenerateKey(const struct HksProcessInfo *processInfo, const struct HksBlob *keyAlias,
     const struct HksParamSet *paramSet);

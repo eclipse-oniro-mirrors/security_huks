@@ -23,6 +23,10 @@ config("huks_config") {
   if (huks_enable_ukey_config == true) {
     defines += [ "HKS_UKEY_EXTENSION_CRYPTO" ]
   }
+
+  if (huks_enable_bfu_register_guard == true) {
+    defines += [ "HKS_BFU_REGISTER_GUARD" ]
+  }
 }
 
 config("idl_export_core_includes") {

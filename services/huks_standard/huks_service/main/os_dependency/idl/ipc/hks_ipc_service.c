@@ -1684,7 +1684,7 @@ void HksIpcServiceListAliases(const struct HksBlob *srcData, const uint8_t *cont
 
 void HksIpcServiceSetCryptoExtensionPolicy(const struct HksBlob *srcData, const uint8_t *context)
 {
-#ifdef HKS_UKEY_EXTENSION_CRYPTO
+#ifdef HKS_BFU_REGISTER_GUARD
     int32_t userId = 0;
     struct HksBlob bundleName = { 0, NULL };
     struct HksBlob abilityName = { 0, NULL };

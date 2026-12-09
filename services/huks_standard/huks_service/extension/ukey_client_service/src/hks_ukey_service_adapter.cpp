@@ -76,6 +76,7 @@ int32_t HksIpcProviderRegAdapter(const struct HksProcessInfo *processInfo, const
     return pluginManager->RegisterProvider(*processInfo, cppresourceId, cppParamSet);
 }
 
+#ifdef HKS_BFU_REGISTER_GUARD
 int32_t HksIpcSetCryptoExtPolicyAdapter(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *abilityName)
 {
@@ -93,6 +94,7 @@ int32_t HksIpcSetCryptoExtPolicyAdapter(int32_t userId, const struct HksBlob *bu
     HKS_IF_TRUE_LOGE_RETURN(pluginManager == nullptr, HKS_ERROR_NULL_POINTER, "Failed to get PluginManager instance.")
     return pluginManager->SetCryptoExtPolicy(userId, cppBundleName, cppAbilityName);
 }
+#endif
 
 int32_t HksIpcProviderUnregAdapter(const struct HksProcessInfo *processInfo, const struct HksBlob *name,
     const struct HksParamSet *paramSet)

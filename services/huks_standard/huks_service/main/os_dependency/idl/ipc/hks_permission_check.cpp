@@ -89,7 +89,7 @@ int32_t SensitivePermissionCheck(const char *permission)
     return HKS_ERROR_NO_PERMISSION;
 }
 
-#ifdef HKS_UKEY_EXTENSION_CRYPTO
+#ifdef HKS_BFU_REGISTER_GUARD
 int32_t HksCheckEnterpriseAuthCaller(void)
 {
     auto callingUid = HksGetEffectiveCallingUid();
@@ -99,7 +99,9 @@ int32_t HksCheckEnterpriseAuthCaller(void)
     HKS_LOG_E("caller %" LOG_PUBLIC "u is not enterprise auth sa", callingUid);
     return HKS_ERROR_NO_PERMISSION;
 }
+#endif
 
+#ifdef HKS_UKEY_EXTENSION_CRYPTO
 int32_t CheckUkeyAuthPinType(void)
 {
     auto callingUid = HksGetEffectiveCallingUid();

@@ -48,6 +48,10 @@ if (os_level == "standard") {
 
     defines = [ "HKS_ENABLE_CLEAN_FILE" ]
 
+    if (huks_enable_bfu_register_guard == true) {
+      defines += [ "HKS_BFU_REGISTER_GUARD" ]
+    }
+
     deps = [
       "//base/security/huks/frameworks/huks_standard/main/common:libhuks_common_standard_static",
     ]

@@ -565,7 +565,7 @@ ENABLE_CFI(int32_t HuksPluginLifeCycleMgr::OnGetResourceId(const HksProcessInfo 
 }
 
 // ===== crypto extension policy (in-memory, see TDD-SetCryptoExtensionPolicy) =====
-
+#ifdef HKS_BFU_REGISTER_GUARD
 int32_t HuksPluginLifeCycleMgr::SetCryptoExtPolicy(int32_t userId, const std::string &bundleName,
     const std::string &abilityName)
 {
@@ -607,6 +607,7 @@ void HuksPluginLifeCycleMgr::ClearCryptoExtPolicy()
     std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
     m_cryptoExtPolicyMap_.clear();
 }
+#endif
 
 #ifdef HKS_BFU_REGISTER_GUARD
 int32_t HuksPluginLifeCycleMgr::CheckCryptoExtRegisterGuard(const struct HksProcessInfo &info,

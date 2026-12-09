@@ -36,10 +36,12 @@ namespace OHOS {
 namespace Security {
 namespace Huks {
 
+#ifdef HKS_BFU_REGISTER_GUARD
 /* crypto extension policy limits (in-memory, PC only, see TDD-SetCryptoExtensionPolicy) */
 constexpr uint32_t HKS_CRYPTO_EXT_MAX_PER_USER = 3;
 constexpr uint32_t HKS_CRYPTO_EXT_BUNDLE_NAME_MAX_SIZE = 256;
 constexpr uint32_t HKS_CRYPTO_EXT_ABILITY_NAME_MAX_SIZE = 128;
+#endif
 
 class __attribute__((visibility("default"))) HuksPluginLifeCycleMgr :
     private OHOS::DelayedSingleton<HuksPluginLifeCycleMgr> {
@@ -48,10 +50,12 @@ public:
     static void ReleaseInstance();
     int32_t RegisterProvider(const struct HksProcessInfo &info, const std::string &AbilityName,
         const CppParamSet &paramSet);
+#ifdef HKS_BFU_REGISTER_GUARD
     /* set crypto extension policy for the user (enterprise auth sa only, checked at IPC handler) */
     int32_t SetCryptoExtPolicy(int32_t userId, const std::string &bundleName, const std::string &abilityName);
     /* test/cleanup entry: clear all policies */
     void ClearCryptoExtPolicy();
+#endif
     int32_t UnRegisterProvider(const struct HksProcessInfo &info, const std::string &AbilityName,
         const CppParamSet &paramSet, bool isdeath);
     int32_t OnCreateRemoteKeyHandle(const HksProcessInfo &processInfo, const std::string &index,
@@ -96,12 +100,12 @@ private:
 #ifdef HKS_BFU_REGISTER_GUARD
     /* BFU register guard (PC only, whole method compiled only when the guard is enabled) */
     int32_t CheckCryptoExtRegisterGuard(const struct HksProcessInfo &info, const CppParamSet &paramSet);
-#endif
     /* policy query, class-internal only (used by the register guard) */
     bool QueryCryptoExtPolicy(int32_t userId, const std::string &bundleName,
         const std::string &abilityName) const;
     mutable std::mutex m_cryptoExtPolicyMutex_{};
     std::map<int32_t, std::set<std::string>> m_cryptoExtPolicyMap_{};
+#endif
 
     std::atomic<int32_t> m_refCount{0};
     std::atomic<uint32_t> m_dlcloseGeneration{0};
