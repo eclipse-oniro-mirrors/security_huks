@@ -719,7 +719,8 @@ int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t
         HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get abilityName failed!")
     } while (0);
     return ret;
-}#endif
+}
+#endif
 
 
 static int32_t HksCopyExtCertInfosAndCntToBlob(const struct HksExtCertInfo *srcCerts, uint32_t cnt,
