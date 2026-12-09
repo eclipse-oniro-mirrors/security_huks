@@ -617,12 +617,12 @@ HKS_API_EXPORT int32_t HksChangeStorageLevel(const struct HksBlob *keyAlias, con
  */
 HKS_API_EXPORT const char *HksGetErrorMsg(void);
 
-#ifdef HKS_BFU_REGISTER_GUARD
 /**
  * @brief Set crypto extension policy for the specified user (PC only, in-memory).
  *        Only the enterprise auth sa is allowed to call, others get HKS_ERROR_NO_PERMISSION.
  *        Duplicate (bundleName, cryptoAbilityName) pair keeps the table unchanged and
  *        returns HKS_SUCCESS; over HKS_CRYPTO_EXT_MAX_PER_USER returns HKS_ERROR_EXCEED_LIMIT.
+ *        Returns HKS_ERROR_API_NOT_SUPPORTED when the policy config is disabled.
  * @param userId target user id
  * @param bundleName bundle name of the crypto extension
  * @param cryptoAbilityName ability name of the crypto extension
@@ -630,7 +630,6 @@ HKS_API_EXPORT const char *HksGetErrorMsg(void);
  */
 HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *cryptoAbilityName);
-#endif
 #endif
 
 #ifdef __cplusplus

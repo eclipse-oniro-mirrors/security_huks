@@ -513,7 +513,6 @@ int32_t HksClientWrapKey(const struct HksBlob *keyAlias, const struct HksParamSe
     return HKS_ERROR_API_NOT_SUPPORTED;
 }
 
-#ifdef HKS_BFU_REGISTER_GUARD
 int32_t HksClientSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *abilityName)
 {
@@ -521,8 +520,7 @@ int32_t HksClientSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *
     (void)bundleName;
     (void)abilityName;
     return HKS_ERROR_API_NOT_SUPPORTED;
-}#endif
-
+}
 
 int32_t HksClientUnwrapKey(const struct HksBlob *keyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *wrappedKey)

@@ -134,8 +134,8 @@ int32_t HksClientUnwrapKey(const struct HksBlob *keyAlias, const struct HksParam
 
 #ifdef HKS_BFU_REGISTER_GUARD
 int32_t HksClientSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
-    const struct HksBlob *abilityName);#endif
-
+    const struct HksBlob *abilityName);
+#endif
 
 int32_t HksClientEncapsulate(const struct HksBlob *keyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *sharedKeyAlias, const struct HksParamSet *sharedKeyParamSet,
