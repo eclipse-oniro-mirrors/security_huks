@@ -1682,9 +1682,9 @@ void HksIpcServiceListAliases(const struct HksBlob *srcData, const uint8_t *cont
     HKS_FREE_BLOB(outBlob);
 }
 
+#ifdef HKS_BFU_REGISTER_GUARD
 void HksIpcServiceSetCryptoExtensionPolicy(const struct HksBlob *srcData, const uint8_t *context)
 {
-#ifdef HKS_BFU_REGISTER_GUARD
     int32_t userId = 0;
     struct HksBlob bundleName = { 0, NULL };
     struct HksBlob abilityName = { 0, NULL };
@@ -1701,11 +1701,8 @@ void HksIpcServiceSetCryptoExtensionPolicy(const struct HksBlob *srcData, const 
     } while (0);
 
     HksSendResponse(context, ret, NULL);
-#else
-    (void)srcData;
-    HksSendResponse(context, HKS_ERROR_API_NOT_SUPPORTED, NULL);
-#endif
 }
+#endif
 
 void HksIpcServiceRenameKeyAlias(const struct HksBlob *srcData, const uint8_t *context)
 {

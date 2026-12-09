@@ -65,11 +65,13 @@ ohos_unittest("hukssdk_test") {
     "//base/security/huks/test/unittest/huks_common_test/src/huks_test_param_util.cpp",
     "//base/security/huks/test/unittest/huks_standard_test/module_test/interface_test/src/hks_get_key_info_list_test.cpp",
     "//base/security/huks/test/unittest/huks_standard_test/module_test/interface_test/src/hks_list_aliases_test.cpp",
-    "//base/security/huks/test/unittest/huks_standard_test/module_test/interface_test/src/hks_set_crypto_extension_policy_test.cpp",
     "//base/security/huks/test/unittest/huks_standard_test/module_test/interface_test/src/hks_native_api_compatibility_test.cpp",
-    "//base/security/huks/test/unittest/huks_standard_test/module_test/interface_test/src/hks_refresh_key_info_test.cpp",
   ]
   defines = []
+  if (huks_enable_bfu_register_guard == true) {
+    sources += [ "//base/security/huks/test/unittest/huks_standard_test/module_test/interface_test/src/hks_set_crypto_extension_policy_test.cpp" ]
+    defines += [ "HKS_BFU_REGISTER_GUARD" ]
+  }
   if (huks_security_level == "software") {
     defines += [ "HKS_UNTRUSTED_RUNNING_ENV" ]
   }

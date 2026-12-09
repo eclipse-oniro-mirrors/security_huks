@@ -1575,6 +1575,7 @@ int32_t HksClientListAliases(const struct HksParamSet *paramSet, struct HksKeyAl
     return ret;
 }
 
+#ifdef HKS_BFU_REGISTER_GUARD
 int32_t HksClientSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *abilityName)
 {
@@ -1596,6 +1597,7 @@ int32_t HksClientSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *
     HksFreeParamSet(&newParamSet);
     return ret;
 }
+#endif
 
 int32_t HksClientRenameKeyAlias(const struct HksBlob *oldKeyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *newKeyAlias)

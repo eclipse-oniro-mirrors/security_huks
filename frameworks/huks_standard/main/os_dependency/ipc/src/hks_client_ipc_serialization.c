@@ -776,6 +776,7 @@ int32_t HksListAliasesPack(const struct HksParamSet *srcParamSet, struct HksBlob
     return HKS_SUCCESS;
 }
 
+#ifdef HKS_BFU_REGISTER_GUARD
 int32_t HksSetCryptoExtensionPolicyPack(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *abilityName, struct HksBlob *destData)
 {
@@ -795,6 +796,7 @@ int32_t HksSetCryptoExtensionPolicyPack(int32_t userId, const struct HksBlob *bu
     HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "copy abilityName failed")
     return HKS_SUCCESS;
 }
+#endif
 
 int32_t HksListAliasesUnpackFromService(const struct HksBlob *srcBlob, struct HksKeyAliasSet **destData)
 {

@@ -54,6 +54,10 @@ if (os_level == "standard") {
       "//base/security/huks/frameworks/huks_standard/main/common/src/hks_ukey_global_errInfo.c",
     ]
 
+    if (huks_enable_bfu_register_guard == true) {
+      defines = [ "HKS_BFU_REGISTER_GUARD" ]
+    }
+
     deps = [
       "//base/security/huks/frameworks/huks_standard/main:huks_standard_frameworks",
       "//base/security/huks/utils/crypto_adapter:libhuks_utils_client_service_adapter_static",

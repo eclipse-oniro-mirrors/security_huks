@@ -110,7 +110,9 @@ void HksIpcServiceEncapsulate(const struct HksBlob *srcData, const uint8_t *cont
 
 void HksIpcServiceDecapsulate(const struct HksBlob *srcData, const uint8_t *context);
 
+#ifdef HKS_BFU_REGISTER_GUARD
 void HksIpcServiceSetCryptoExtensionPolicy(const struct HksBlob *srcData, const uint8_t *context);
+#endif
 
 #ifdef __cplusplus
 }

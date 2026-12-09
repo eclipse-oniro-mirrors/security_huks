@@ -79,6 +79,9 @@ if (os_level == "standard") {
     }
 
     defines = []
+    if (huks_enable_bfu_register_guard == true) {
+      defines += [ "HKS_BFU_REGISTER_GUARD" ]
+    }
     if (huks_security_level == "software") {
       defines += [ "HKS_UNTRUSTED_RUNNING_ENV" ]
     }

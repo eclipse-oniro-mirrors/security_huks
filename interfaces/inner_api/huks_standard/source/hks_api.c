@@ -1421,6 +1421,7 @@ HKS_API_EXPORT int32_t HksStorageExist(const struct HksBlob *keyAlias, const str
     return HksClientStorageExist(keyAlias, paramSet);
 }
 
+#ifdef HKS_BFU_REGISTER_GUARD
 HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *cryptoAbilityName)
 {
@@ -1430,6 +1431,7 @@ HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId, const struct 
     }
     return HksClientSetCryptoExtensionPolicy(userId, bundleName, cryptoAbilityName);
 }
+#endif
 
 HKS_API_EXPORT const char *HksGetErrorMsg(void)
 {

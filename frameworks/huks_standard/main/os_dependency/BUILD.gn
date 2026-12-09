@@ -26,6 +26,10 @@ config("huks_config") {
     defines += [ "HKS_UKEY_EXTENSION_CRYPTO" ]
   }
 
+  if (huks_enable_bfu_register_guard == true) {
+    defines += [ "HKS_BFU_REGISTER_GUARD" ]
+  }
+
   if (huks_enable_hisilicon_cipher_in_small) {
     include_dirs += [ "//drivers/peripheral/huks/interfaces/include" ]
     defines += [ "HKS_CIPHER_ROOT_KEY" ]

@@ -700,6 +700,7 @@ int32_t HksListAliasesUnpack(const struct HksBlob *srcData, struct HksParamSet *
     return ret;
 }
 
+#ifdef HKS_BFU_REGISTER_GUARD
 int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t *userId,
     struct HksBlob *bundleName, struct HksBlob *abilityName)
 {
@@ -718,7 +719,8 @@ int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t
         HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get abilityName failed!")
     } while (0);
     return ret;
-}
+}#endif
+
 
 static int32_t HksCopyExtCertInfosAndCntToBlob(const struct HksExtCertInfo *srcCerts, uint32_t cnt,
     struct HksBlob *destBlob)

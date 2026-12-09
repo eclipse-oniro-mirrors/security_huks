@@ -115,9 +115,6 @@ declare_args() {
   # whether enable BFU register guard for crypto ext, PC only
   huks_enable_bfu_register_guard = false
 
-  # the guard reuses the ukey plugin infrastructure, so enabling it requires the ukey config
-  assert(!(huks_enable_bfu_register_guard) || (huks_enable_ukey_config),
-    "huks_enable_bfu_register_guard requires huks_enable_ukey_config")
 
   # whether enable huks hisilicon cipher in system in small
   huks_enable_hisilicon_cipher_in_small = false

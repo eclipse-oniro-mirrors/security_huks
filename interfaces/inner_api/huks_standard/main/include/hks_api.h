@@ -617,6 +617,7 @@ HKS_API_EXPORT int32_t HksChangeStorageLevel(const struct HksBlob *keyAlias, con
  */
 HKS_API_EXPORT const char *HksGetErrorMsg(void);
 
+#ifdef HKS_BFU_REGISTER_GUARD
 /**
  * @brief Set crypto extension policy for the specified user (PC only, in-memory).
  *        Only the enterprise auth sa is allowed to call, others get HKS_ERROR_NO_PERMISSION.
@@ -629,6 +630,7 @@ HKS_API_EXPORT const char *HksGetErrorMsg(void);
  */
 HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
     const struct HksBlob *cryptoAbilityName);
+#endif
 #endif
 
 #ifdef __cplusplus
