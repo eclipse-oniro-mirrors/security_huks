@@ -1180,7 +1180,7 @@ static struct HksError g_errCodeTable[] = {
         .innerErrCode = HKS_ERROR_NOT_IN_POLICY_LIST,
         .hksResult = {
             .errorCode = HUKS_ERR_CODE_DEPENDENT_MODULES_ERROR,
-            .errorMsg = "register rejected: the crypto extension is not in the policy list before the device is first unlocked.",
+            .errorMsg = "register rejected: not in the policy list before first unlock.",
             .data = NULL
         }
     }
