@@ -1424,6 +1424,7 @@ HKS_API_EXPORT int32_t HksStorageExist(const struct HksBlob *keyAlias, const str
 HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId,
     const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount)
 {
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
     HKS_LOG_D("enter SetCryptoExtensionPolicy");
     if ((policies == NULL) && (policyCount != 0)) {
         HKS_LOG_E("invalid param: null policy array with count %" LOG_PUBLIC "u", policyCount);
@@ -1433,7 +1434,6 @@ HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId,
         HKS_LOG_E("policy count %" LOG_PUBLIC "u exceeds the limit", policyCount);
         return HKS_ERROR_EXCEED_LIMIT;
     }
-#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
     return HksClientSetCryptoExtensionPolicy(userId, policies, policyCount);
 #else
     HKS_LOG_D("policy feature disabled");

@@ -97,7 +97,7 @@ HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest001, TestSize.Level0)
     EXPECT_EQ(CountOf(0), 2U);
     EXPECT_EQ(SetPolicies(0, {{"p0", "a0"}, {"p1", "a1"}, {"p2", "a2"}}), HKS_SUCCESS);
     EXPECT_EQ(CountOf(0), 3U);
-    EXPECT_EQ(SetPolicies(HKS_ROOT_USER_UPPERBOUND - 1, {{"p", "a"}}), HKS_SUCCESS);
+    EXPECT_EQ(SetPolicies(HKS_ROOT_USER_UPPERBOUND, {{"p", "a"}}), HKS_SUCCESS);
 }
 
 /**
@@ -108,7 +108,6 @@ HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest001, TestSize.Level0)
 HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest002, TestSize.Level0)
 {
     EXPECT_EQ(SetPolicies(-1, {{"p", "a"}}), HKS_ERROR_INVALID_ARGUMENT);
-    EXPECT_EQ(SetPolicies(HKS_ROOT_USER_UPPERBOUND, {{"p", "a"}}), HKS_ERROR_INVALID_ARGUMENT);
 }
 
 /**
@@ -280,7 +279,7 @@ HWTEST_F(HksCryptoExtPolicyTest, HksCryptoExtPolicyTest013, TestSize.Level0)
     std::vector<std::thread> workers;
 
     for (int32_t i = 0; i < threadCount; ++i) {
-        workers.emplace_back([i, userId, &successCount]() {
+        workers.emplace_back([i, &successCount]() {
             // thread i writes a full set of (i % 3) + 1 items; sizes differ across writers
             uint32_t size = static_cast<uint32_t>(i % 3) + 1;
             std::vector<PolicyItem> items;

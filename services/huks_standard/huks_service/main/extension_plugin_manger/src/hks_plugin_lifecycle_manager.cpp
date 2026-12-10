@@ -20,7 +20,6 @@
 #include <thread>
 #include <mutex>
 
-#include "hks_base_check.h"
 #include "hks_log.h"
 #include "hks_tag.h"
 
@@ -569,7 +568,7 @@ ENABLE_CFI(int32_t HuksPluginLifeCycleMgr::OnGetResourceId(const HksProcessInfo 
 int32_t HuksPluginLifeCycleMgr::SetCryptoExtPolicy(int32_t userId,
     const std::vector<std::pair<std::string, std::string>> &policies)
 {
-    if (userId < 0 || userId >= HKS_ROOT_USER_UPPERBOUND) {
+    if (userId < 0) {
         HKS_LOG_E("invalid userId %" LOG_PUBLIC "d", userId);
         return HKS_ERROR_INVALID_ARGUMENT;
     }

@@ -25,6 +25,7 @@ if (huks_first_unlock_crypto_ability_allowlist_feature == true) {
       ".",
       "//base/security/huks/services/huks_standard/huks_service/main/extension_plugin_manger/inc",
       "//base/security/huks/services/huks_standard/huks_service/extension/ukey/common/inc",
+      "//base/security/huks/services/huks_standard/huks_service/extension/ukey/connection/inc",
       "//base/security/huks/frameworks/huks_standard/main/common/include",
     ]
 

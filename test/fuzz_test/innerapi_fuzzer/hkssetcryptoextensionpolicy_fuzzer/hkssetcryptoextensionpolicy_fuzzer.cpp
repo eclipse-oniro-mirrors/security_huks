@@ -32,16 +32,19 @@ int32_t DoSomethingInterestingWithMyAPI(FuzzedDataProvider &fdp)
     uint32_t count = fdp.ConsumeIntegral<uint8_t>() % (HKS_CRYPTO_EXT_MAX_PER_USER + 2);
     const uint32_t maxCount = HKS_CRYPTO_EXT_MAX_PER_USER + 1;
     struct HksCryptoExtPolicyParam policies[maxCount] = {};   // zero-init: unfilled entries are empty blobs
+    // buffers must outlive the loop: the blob pointers below refer to them
+    std::vector<uint8_t> bundleBufs[maxCount];
+    std::vector<uint8_t> abilityBufs[maxCount];
 
     for (uint32_t i = 0; (i < count) && (i < maxCount); ++i) {
         uint32_t remain = fdp.remaining_bytes();
         if (remain < 2) {
             break;
         }
-        std::vector<uint8_t> bundleBuf = fdp.ConsumeBytes<uint8_t>(remain / 2);
-        std::vector<uint8_t> abilityBuf = fdp.ConsumeRemainingBytes<uint8_t>();
-        policies[i].bundleName = { static_cast<uint32_t>(bundleBuf.size()), bundleBuf.data() };
-        policies[i].abilityName = { static_cast<uint32_t>(abilityBuf.size()), abilityBuf.data() };
+        bundleBufs[i] = fdp.ConsumeBytes<uint8_t>(remain / 2);
+        abilityBufs[i] = fdp.ConsumeRemainingBytes<uint8_t>();
+        policies[i].bundleName = { static_cast<uint32_t>(bundleBufs[i].size()), bundleBufs[i].data() };
+        policies[i].abilityName = { static_cast<uint32_t>(abilityBufs[i].size()), abilityBufs[i].data() };
     }
 
     return HksSetCryptoExtensionPolicy(userId, policies, count);
