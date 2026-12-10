@@ -24,7 +24,7 @@
 #include "hks_log.h"
 #include "hks_tag.h"
 
-#ifdef HKS_BFU_REGISTER_GUARD
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
 #include "hks_bms_api_wrap.h"
 #ifdef HAS_OS_ACCOUNT_PART
 #include "os_account_manager.h"
@@ -70,8 +70,8 @@ int32_t HuksPluginLifeCycleMgr::RegisterProvider(const struct HksProcessInfo &in
     const std::string &providerName, const CppParamSet &paramSet)
 {
     int32_t ret;
-#ifdef HKS_BFU_REGISTER_GUARD
-    // BFU register guard runs before soMutex/dlopen: policy-hit or already-unlocked proceed,
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+    // first-unlock crypto ability allowlist guard runs before soMutex/dlopen: policy-hit or already-unlocked proceed,
     // otherwise the register is rejected (see TDD-CryptoExtPolicyBFUGuard).
     ret = CheckCryptoExtRegisterGuard(info, paramSet);
     HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "crypto ext register guard reject")
@@ -565,29 +565,40 @@ ENABLE_CFI(int32_t HuksPluginLifeCycleMgr::OnGetResourceId(const HksProcessInfo 
 }
 
 // ===== crypto extension policy (in-memory, see TDD-SetCryptoExtensionPolicy) =====
-#ifdef HKS_BFU_REGISTER_GUARD
-int32_t HuksPluginLifeCycleMgr::SetCryptoExtPolicy(int32_t userId, const std::string &bundleName,
-    const std::string &abilityName)
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HuksPluginLifeCycleMgr::SetCryptoExtPolicy(int32_t userId,
+    const std::vector<std::pair<std::string, std::string>> &policies)
 {
-    if (userId < 0 || userId >= HKS_ROOT_USER_UPPERBOUND || bundleName.empty() ||
-        bundleName.size() > HKS_CRYPTO_EXT_BUNDLE_NAME_MAX_SIZE || abilityName.empty() ||
-        abilityName.size() > HKS_CRYPTO_EXT_ABILITY_NAME_MAX_SIZE) {
+    if (userId < 0 || userId >= HKS_ROOT_USER_UPPERBOUND) {
         return HKS_ERROR_INVALID_ARGUMENT;
     }
-    const std::string policyKey = bundleName + "#" + abilityName;
-    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
-    auto &policySet = m_cryptoExtPolicyMap_[userId];
-    if (policySet.find(policyKey) != policySet.end()) {
-        // duplicate is a confirmed success: keep the table unchanged (see TDD decision)
-        HKS_LOG_I("crypto ext policy already exist, userId %" LOG_PUBLIC "d", userId);
-        return HKS_SUCCESS;
-    }
-    if (policySet.size() >= HKS_CRYPTO_EXT_MAX_PER_USER) {
-        HKS_LOG_E("crypto ext policy exceed limit, userId %" LOG_PUBLIC "d", userId);
+    if (policies.size() > HKS_CRYPTO_EXT_MAX_PER_USER) {
         return HKS_ERROR_EXCEED_LIMIT;
     }
-    policySet.insert(policyKey);
+    for (const auto &policy : policies) {
+        if (policy.first.empty() || policy.first.size() > HKS_CRYPTO_EXT_BUNDLE_NAME_MAX_SIZE ||
+            policy.second.empty() || policy.second.size() > HKS_CRYPTO_EXT_ABILITY_NAME_MAX_SIZE) {
+            return HKS_ERROR_INVALID_ARGUMENT;
+        }
+    }
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    if (policies.empty()) {
+        m_cryptoExtPolicyMap_.erase(userId);       // zero count clears the user's policies
+        return HKS_SUCCESS;
+    }
+    std::set<std::string> newSet;
+    for (const auto &policy : policies) {
+        newSet.insert(policy.first + "#" + policy.second);   // natural dedup of duplicate items
+    }
+    m_cryptoExtPolicyMap_[userId] = std::move(newSet);      // full overwrite, atomic under the lock
     return HKS_SUCCESS;
+}
+
+uint32_t HuksPluginLifeCycleMgr::GetCryptoExtPolicyCount(int32_t userId) const
+{
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    auto it = m_cryptoExtPolicyMap_.find(userId);
+    return (it == m_cryptoExtPolicyMap_.end()) ? 0 : static_cast<uint32_t>(it->second.size());
 }
 
 bool HuksPluginLifeCycleMgr::QueryCryptoExtPolicy(int32_t userId, const std::string &bundleName,

@@ -79,8 +79,8 @@ if (os_level == "standard") {
     }
 
     defines = []
-    if (huks_enable_bfu_register_guard == true) {
-      defines += [ "HKS_BFU_REGISTER_GUARD" ]
+    if (huks_first_unlock_crypto_ability_allowlist_feature == true) {
+      defines += [ "HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST" ]
     }
     if (huks_security_level == "software") {
       defines += [ "HKS_UNTRUSTED_RUNNING_ENV" ]

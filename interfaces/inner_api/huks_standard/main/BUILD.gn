@@ -54,8 +54,8 @@ if (os_level == "standard") {
       "//base/security/huks/frameworks/huks_standard/main/common/src/hks_ukey_global_errInfo.c",
     ]
 
-    if (huks_enable_bfu_register_guard == true) {
-      defines = [ "HKS_BFU_REGISTER_GUARD" ]
+    if (huks_first_unlock_crypto_ability_allowlist_feature == true) {
+      defines = [ "HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST" ]
     }
 
     deps = [

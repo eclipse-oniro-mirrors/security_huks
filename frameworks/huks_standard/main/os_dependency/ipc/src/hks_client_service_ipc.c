@@ -1575,9 +1575,9 @@ int32_t HksClientListAliases(const struct HksParamSet *paramSet, struct HksKeyAl
     return ret;
 }
 
-#ifdef HKS_BFU_REGISTER_GUARD
-int32_t HksClientSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
-    const struct HksBlob *abilityName)
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HksClientSetCryptoExtensionPolicy(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount)
 {
     int32_t ret;
     struct HksBlob inBlob = { 0, NULL };
@@ -1586,7 +1586,7 @@ int32_t HksClientSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *
         ret = BuildParamSetNotNull(NULL, &newParamSet);
         HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "build empty paramSet failed, ret = %" LOG_PUBLIC "d", ret)
 
-        ret = HksSetCryptoExtensionPolicyPack(userId, bundleName, abilityName, &inBlob);
+        ret = HksSetCryptoExtensionPolicyPack(userId, policies, policyCount, &inBlob);
         HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "HksSetCryptoExtensionPolicyPack fail")
 
         ret = HksSendRequest(HKS_MSG_SET_CRYPTO_EXTENSION_POLICY, &inBlob, NULL, newParamSet);

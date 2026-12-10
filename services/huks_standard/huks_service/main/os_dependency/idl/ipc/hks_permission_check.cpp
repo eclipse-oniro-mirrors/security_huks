@@ -89,7 +89,7 @@ int32_t SensitivePermissionCheck(const char *permission)
     return HKS_ERROR_NO_PERMISSION;
 }
 
-#ifdef HKS_BFU_REGISTER_GUARD
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
 int32_t HksCheckEnterpriseAuthCaller(void)
 {
     auto callingUid = HksGetEffectiveCallingUid();

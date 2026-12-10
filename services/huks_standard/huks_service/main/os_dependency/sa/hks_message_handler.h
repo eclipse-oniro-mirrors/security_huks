@@ -72,7 +72,7 @@ const struct HksIpcEntryPoint HKS_IPC_MESSAGE_HANDLER[] = {
     { HKS_MSG_EXT_IMPORT_CERTIFICATE, HksIpcServiceImportCertificate },
     { HKS_MSG_EXT_SET_OR_GET_REMOTE_PROPERTY, HksIpcServiceSetOrGetRemotePropertyAsync },
     { HKS_MSG_EXT_GET_RESOURCE_ID, HksIpcServiceGetResourceId },
-#ifdef HKS_BFU_REGISTER_GUARD
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
     { HKS_MSG_SET_CRYPTO_EXTENSION_POLICY, HksIpcServiceSetCryptoExtensionPolicy },
 #endif
 

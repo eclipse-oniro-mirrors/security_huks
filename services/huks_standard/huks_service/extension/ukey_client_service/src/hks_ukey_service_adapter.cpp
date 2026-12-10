@@ -76,23 +76,26 @@ int32_t HksIpcProviderRegAdapter(const struct HksProcessInfo *processInfo, const
     return pluginManager->RegisterProvider(*processInfo, cppresourceId, cppParamSet);
 }
 
-#ifdef HKS_BFU_REGISTER_GUARD
-int32_t HksIpcSetCryptoExtPolicyAdapter(int32_t userId, const struct HksBlob *bundleName,
-    const struct HksBlob *abilityName)
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HksIpcSetCryptoExtPolicyAdapter(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount)
 {
-    // minimal defensive check (null/empty guards the string construction); the authoritative
-    // validation (userId range and length limits) is the class contract in SetCryptoExtPolicy
-    if (bundleName == nullptr || bundleName->data == nullptr || bundleName->size == 0 ||
-        abilityName == nullptr || abilityName->data == nullptr || abilityName->size == 0) {
+    // minimal defensive check; the authoritative validation is the class contract in SetCryptoExtPolicy
+    if ((policies == nullptr) && (policyCount != 0)) {
         return HKS_ERROR_INVALID_ARGUMENT;
     }
 
-    std::string cppBundleName(reinterpret_cast<const char*>(bundleName->data), bundleName->size);
-    std::string cppAbilityName(reinterpret_cast<const char*>(abilityName->data), abilityName->size);
+    std::vector<std::pair<std::string, std::string>> cppPolicies;
+    cppPolicies.reserve(policyCount);
+    for (uint32_t i = 0; i < policyCount; ++i) {
+        cppPolicies.emplace_back(
+            std::string(reinterpret_cast<const char *>(policies[i].bundleName.data), policies[i].bundleName.size),
+            std::string(reinterpret_cast<const char *>(policies[i].abilityName.data), policies[i].abilityName.size));
+    }
 
     auto pluginManager = OHOS::Security::Huks::HuksPluginLifeCycleMgr::GetInstanceWrapper();
     HKS_IF_TRUE_LOGE_RETURN(pluginManager == nullptr, HKS_ERROR_NULL_POINTER, "Failed to get PluginManager instance.")
-    return pluginManager->SetCryptoExtPolicy(userId, cppBundleName, cppAbilityName);
+    return pluginManager->SetCryptoExtPolicy(userId, cppPolicies);
 }
 #endif
 

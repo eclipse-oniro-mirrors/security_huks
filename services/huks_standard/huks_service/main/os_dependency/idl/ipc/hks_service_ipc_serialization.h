@@ -17,6 +17,7 @@
 #define HKS_IPC_SERIALIZATION_H
 
 #include "hks_param.h"
+#include "hks_type.h"
 #include "hks_type_inner.h"
 #include <stdint.h>
 
@@ -97,9 +98,9 @@ int32_t HksParamSetToParams(const struct HksParamSet *paramSet, struct HksParamO
 
 int32_t HksListAliasesUnpack(const struct HksBlob *srcData, struct HksParamSet **paramSet);
 
-#ifdef HKS_BFU_REGISTER_GUARD
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
 int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t *userId,
-    struct HksBlob *bundleName, struct HksBlob *abilityName);
+    struct HksCryptoExtPolicyParam **policies, uint32_t *policyCount);
 #endif
 
 int32_t HksCertificatesPackFromService(const struct HksExtCertInfoSet *certs, struct HksBlob *destData);

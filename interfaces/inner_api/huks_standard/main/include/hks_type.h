@@ -129,6 +129,19 @@ struct HksKeyAliasSet {
 };
 
 /**
+ * @brief hks crypto extension policy limits
+ */
+#define HKS_CRYPTO_EXT_MAX_PER_USER 3
+
+/**
+ * @brief one item of the crypto extension policy array of HksSetCryptoExtensionPolicy
+ */
+struct HksCryptoExtPolicyParam {
+    struct HksBlob bundleName;
+    struct HksBlob abilityName;
+};
+
+/**
  * @brief hks encapsulation result for ML-KEM
  */
 struct HksEncapsulationResult {

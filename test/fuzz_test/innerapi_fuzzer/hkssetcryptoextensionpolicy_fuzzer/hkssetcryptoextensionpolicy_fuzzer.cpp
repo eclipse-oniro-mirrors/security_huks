@@ -17,7 +17,9 @@
 
 #include <vector>
 
+#include "hks_api.h"
 #include "hks_fuzz_util.h"
+#include "hks_type.h"
 
 namespace OHOS {
 namespace Security {
@@ -26,14 +28,23 @@ namespace Hks {
 int32_t DoSomethingInterestingWithMyAPI(FuzzedDataProvider &fdp)
 {
     int32_t userId = static_cast<int32_t>(fdp.ConsumeIntegral<uint32_t>());
-    uint32_t bundleSize = fdp.ConsumeIntegral<uint8_t>();
-    std::vector<uint8_t> bundleBuf = fdp.ConsumeBytes<uint8_t>(bundleSize);
-    std::vector<uint8_t> abilityBuf = fdp.ConsumeRemainingBytes<uint8_t>();
+    // occasionally exceed the limit so the EXCEED_LIMIT path is covered
+    uint32_t count = fdp.ConsumeIntegral<uint8_t>() % (HKS_CRYPTO_EXT_MAX_PER_USER + 2);
+    const uint32_t maxCount = HKS_CRYPTO_EXT_MAX_PER_USER + 1;
+    struct HksCryptoExtPolicyParam policies[maxCount] = {};   // zero-init: unfilled entries are empty blobs
 
-    struct HksBlob bundleName = { static_cast<uint32_t>(bundleBuf.size()), bundleBuf.data() };
-    struct HksBlob abilityName = { static_cast<uint32_t>(abilityBuf.size()), abilityBuf.data() };
+    for (uint32_t i = 0; (i < count) && (i < maxCount); ++i) {
+        uint32_t remain = fdp.remaining_bytes();
+        if (remain < 2) {
+            break;
+        }
+        std::vector<uint8_t> bundleBuf = fdp.ConsumeBytes<uint8_t>(remain / 2);
+        std::vector<uint8_t> abilityBuf = fdp.ConsumeRemainingBytes<uint8_t>();
+        policies[i].bundleName = { static_cast<uint32_t>(bundleBuf.size()), bundleBuf.data() };
+        policies[i].abilityName = { static_cast<uint32_t>(abilityBuf.size()), abilityBuf.data() };
+    }
 
-    return HksSetCryptoExtensionPolicy(userId, &bundleName, &abilityName);
+    return HksSetCryptoExtensionPolicy(userId, policies, count);
 }
 }}}
 

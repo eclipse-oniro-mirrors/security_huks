@@ -13,14 +13,16 @@
  * limitations under the License.
  */
 
-#include <cstring>
 #include <gtest/gtest.h>
 
 #include "hks_api.h"
+#include "hks_error_code.h"
 #include "hks_type.h"
 
 using namespace testing::ext;
-namespace Unittest::HksSetCryptoExtensionPolicyTest {
+namespace Unittest {
+namespace HksSetCryptoExtensionPolicyTest {
+namespace {
 class HksSetCryptoExtensionPolicyTest : public testing::Test {
 public:
     static void SetUpTestCase(void);
@@ -32,9 +34,6 @@ public:
     void TearDown();
 };
 
-static const char BUNDLE_NAME[] = "com.example.ext.provider";
-static const char ABILITY_NAME[] = "cryptoExtAbility";
-
 void HksSetCryptoExtensionPolicyTest::SetUpTestCase(void)
 {
 }
@@ -43,51 +42,51 @@ void HksSetCryptoExtensionPolicyTest::TearDownTestCase(void)
 {
 }
 
-void HksSetCryptoExtensionPolicyTest::SetUp()
+void HksSetCryptoExtensionPolicyTest::SetUp(void)
 {
-    EXPECT_EQ(HksInitialize(), 0);
 }
 
-void HksSetCryptoExtensionPolicyTest::TearDown()
+void HksSetCryptoExtensionPolicyTest::TearDown(void)
 {
 }
 
 /**
  * @tc.name: HksSetCryptoExtensionPolicyTest.HksSetCryptoExtensionPolicyTest001
- * @tc.desc: tdd HksSetCryptoExtensionPolicy, case: bundleName nullptr, expecting HKS_ERROR_NULL_POINTER
+ * @tc.desc: tdd local validation, case: NULL array with nonzero count, expecting HKS_ERROR_INVALID_ARGUMENT
  * @tc.type: FUNC
  */
 HWTEST_F(HksSetCryptoExtensionPolicyTest, HksSetCryptoExtensionPolicyTest001, TestSize.Level0)
 {
-    struct HksBlob abilityName = { strlen(ABILITY_NAME), (uint8_t *)ABILITY_NAME };
-    int32_t ret = HksSetCryptoExtensionPolicy(0, nullptr, &abilityName);
-    EXPECT_EQ(ret, HKS_ERROR_NULL_POINTER) << "ret = " << ret;
+    int32_t ret = HksSetCryptoExtensionPolicy(0, nullptr, 1);
+    EXPECT_EQ(ret, HKS_ERROR_INVALID_ARGUMENT) << "ret = " << ret;
 }
 
 /**
  * @tc.name: HksSetCryptoExtensionPolicyTest.HksSetCryptoExtensionPolicyTest002
- * @tc.desc: tdd HksSetCryptoExtensionPolicy, case: cryptoAbilityName nullptr, expecting HKS_ERROR_NULL_POINTER
+ * @tc.desc: tdd local validation, case: count over the limit, expecting HKS_ERROR_EXCEED_LIMIT
  * @tc.type: FUNC
  */
 HWTEST_F(HksSetCryptoExtensionPolicyTest, HksSetCryptoExtensionPolicyTest002, TestSize.Level0)
 {
-    struct HksBlob bundleName = { strlen(BUNDLE_NAME), (uint8_t *)BUNDLE_NAME };
-    int32_t ret = HksSetCryptoExtensionPolicy(0, &bundleName, nullptr);
-    EXPECT_EQ(ret, HKS_ERROR_NULL_POINTER) << "ret = " << ret;
+    struct HksCryptoExtPolicyParam policies[HKS_CRYPTO_EXT_MAX_PER_USER + 1] = {};
+    int32_t ret = HksSetCryptoExtensionPolicy(0, policies, HKS_CRYPTO_EXT_MAX_PER_USER + 1);
+    EXPECT_EQ(ret, HKS_ERROR_EXCEED_LIMIT) << "ret = " << ret;
 }
 
 /**
  * @tc.name: HksSetCryptoExtensionPolicyTest.HksSetCryptoExtensionPolicyTest003
- * @tc.desc: tdd HksSetCryptoExtensionPolicy, case: valid args from non enterprise-auth caller, expecting
- *           HKS_ERROR_NO_PERMISSION (PC/ukey build, caller uid is not 7058) or
- *           HKS_ERROR_API_NOT_SUPPORTED (non-PC build, capability compiled out)
+ * @tc.desc: tdd valid args from non enterprise-auth caller, expecting HKS_ERROR_NO_PERMISSION
+ *           (caller uid is not 7058)
  * @tc.type: FUNC
  */
 HWTEST_F(HksSetCryptoExtensionPolicyTest, HksSetCryptoExtensionPolicyTest003, TestSize.Level0)
 {
-    struct HksBlob bundleName = { strlen(BUNDLE_NAME), (uint8_t *)BUNDLE_NAME };
-    struct HksBlob abilityName = { strlen(ABILITY_NAME), (uint8_t *)ABILITY_NAME };
-    int32_t ret = HksSetCryptoExtensionPolicy(0, &bundleName, &abilityName);
-    EXPECT_TRUE((ret == HKS_ERROR_NO_PERMISSION) || (ret == HKS_ERROR_API_NOT_SUPPORTED)) << "ret = " << ret;
+    struct HksCryptoExtPolicyParam policies[1] = {};
+    policies[0].bundleName = { 18, (uint8_t *)"com.example.ext" };
+    policies[0].abilityName = { 10, (uint8_t *)"extAbility" };
+    int32_t ret = HksSetCryptoExtensionPolicy(0, policies, 1);
+    EXPECT_EQ(ret, HKS_ERROR_NO_PERMISSION) << "ret = " << ret;
+}
+}
 }
 }

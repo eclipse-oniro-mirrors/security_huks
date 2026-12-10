@@ -112,8 +112,8 @@ declare_args() {
   # whether enable huks ukey in PC
   huks_enable_ukey_config = false
 
-  # whether enable BFU register guard for crypto ext, PC only
-  huks_enable_bfu_register_guard = false
+  # whether enable first-unlock crypto ability allowlist feature, PC only
+  huks_first_unlock_crypto_ability_allowlist_feature = false
 
   # whether enable huks hisilicon cipher in system in small
   huks_enable_hisilicon_cipher_in_small = false

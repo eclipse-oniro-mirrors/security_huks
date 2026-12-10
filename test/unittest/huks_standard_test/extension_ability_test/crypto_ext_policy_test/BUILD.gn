@@ -15,11 +15,11 @@ import("//base/security/huks/huks.gni")
 import("//build/ohos.gni")
 import("//build/test.gni")
 
-if (huks_enable_bfu_register_guard == true) {
+if (huks_first_unlock_crypto_ability_allowlist_feature == true) {
   module_output_path = "huks/huks/extension_unittest"
   ohos_unittest("crypto_ext_policy_test") {
     module_out_path = module_output_path
-    defines = [ "HKS_BFU_REGISTER_GUARD" ]
+    defines = [ "HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST" ]
 
     include_dirs = [
       ".",

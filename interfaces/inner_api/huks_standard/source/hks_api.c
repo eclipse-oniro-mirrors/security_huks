@@ -1421,19 +1421,22 @@ HKS_API_EXPORT int32_t HksStorageExist(const struct HksBlob *keyAlias, const str
     return HksClientStorageExist(keyAlias, paramSet);
 }
 
-HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
-    const struct HksBlob *cryptoAbilityName)
+HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount)
 {
     HKS_LOG_D("enter SetCryptoExtensionPolicy");
-    if ((bundleName == NULL) || (cryptoAbilityName == NULL)) {
-        return HKS_ERROR_NULL_POINTER;
+    if ((policies == NULL) && (policyCount != 0)) {
+        return HKS_ERROR_INVALID_ARGUMENT;
     }
-#ifdef HKS_BFU_REGISTER_GUARD
-    return HksClientSetCryptoExtensionPolicy(userId, bundleName, cryptoAbilityName);
+    if (policyCount > HKS_CRYPTO_EXT_MAX_PER_USER) {
+        return HKS_ERROR_EXCEED_LIMIT;
+    }
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+    return HksClientSetCryptoExtensionPolicy(userId, policies, policyCount);
 #else
     (void)userId;
-    (void)bundleName;
-    (void)cryptoAbilityName;
+    (void)policies;
+    (void)policyCount;
     return HKS_ERROR_API_NOT_SUPPORTED;
 #endif
 }

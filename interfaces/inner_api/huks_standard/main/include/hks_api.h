@@ -618,18 +618,17 @@ HKS_API_EXPORT int32_t HksChangeStorageLevel(const struct HksBlob *keyAlias, con
 HKS_API_EXPORT const char *HksGetErrorMsg(void);
 
 /**
- * @brief Set crypto extension policy for the specified user (PC only, in-memory).
- *        Only the enterprise auth sa is allowed to call, others get HKS_ERROR_NO_PERMISSION.
- *        Duplicate (bundleName, cryptoAbilityName) pair keeps the table unchanged and
- *        returns HKS_SUCCESS; over HKS_CRYPTO_EXT_MAX_PER_USER returns HKS_ERROR_EXCEED_LIMIT.
- *        Returns HKS_ERROR_API_NOT_SUPPORTED when the policy config is disabled.
+ * @brief Set crypto extension policies for the specified user (PC only, in-memory).
+ *        The given array fully overwrites the user's current policy set; duplicate items
+ *        within the array are naturally deduplicated. Only the enterprise auth sa is
+ *        allowed to call, others get HKS_ERROR_NO_PERMISSION.
  * @param userId target user id
- * @param bundleName bundle name of the crypto extension
- * @param cryptoAbilityName ability name of the crypto extension
+ * @param policies policy array; NULL is valid only when policyCount is 0 (clears the user's policies)
+ * @param policyCount number of policies, at most HKS_CRYPTO_EXT_MAX_PER_USER; 0 clears
  * @return error code, see hks_type.h
  */
-HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId, const struct HksBlob *bundleName,
-    const struct HksBlob *cryptoAbilityName);
+HKS_API_EXPORT int32_t HksSetCryptoExtensionPolicy(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount);
 #endif
 
 #ifdef __cplusplus

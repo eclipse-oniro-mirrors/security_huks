@@ -28,7 +28,7 @@ int32_t SystemApiPermissionCheck(int callerUserId);
 
 int32_t HksCheckAcrossAccountsPermission(const struct HksParamSet *paramSet, int32_t callerUserId);
 
-#ifdef HKS_BFU_REGISTER_GUARD
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
 int32_t HksCheckEnterpriseAuthCaller(void);
 #endif
 
