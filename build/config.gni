@@ -112,7 +112,7 @@ declare_args() {
   # whether enable huks ukey in PC
   huks_enable_ukey_config = false
 
-  # whether enable first-unlock crypto ability allowlist feature, PC only
+  # whether enable huks first unlock crypto ability allowlist in system, PC only
   huks_first_unlock_crypto_ability_allowlist_feature = false
 
   # whether enable huks hisilicon cipher in system in small

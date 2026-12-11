@@ -71,7 +71,7 @@ int32_t HuksPluginLifeCycleMgr::RegisterProvider(const struct HksProcessInfo &in
     int32_t ret;
 #ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
     // first-unlock crypto ability allowlist guard runs before soMutex/dlopen: policy-hit or already-unlocked proceed,
-    // otherwise the register is rejected (see TDD-CryptoExtPolicyBFUGuard).
+    // otherwise the register is rejected.
     ret = CheckCryptoExtRegisterGuard(info, paramSet);
     HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "crypto ext register guard reject")
 #endif
@@ -563,7 +563,7 @@ ENABLE_CFI(int32_t HuksPluginLifeCycleMgr::OnGetResourceId(const HksProcessInfo 
     return HKS_SUCCESS;
 }
 
-// ===== crypto extension policy (in-memory, see TDD-SetCryptoExtensionPolicy) =====
+// ===== crypto extension policy (in-memory, PC only) =====
 #ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
 int32_t HuksPluginLifeCycleMgr::SetCryptoExtPolicy(int32_t userId,
     const std::vector<std::pair<std::string, std::string>> &policies)

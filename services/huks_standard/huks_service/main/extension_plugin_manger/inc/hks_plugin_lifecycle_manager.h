@@ -39,7 +39,7 @@ namespace Security {
 namespace Huks {
 
 #ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
-/* crypto extension policy limits (in-memory, PC only, see TDD-SetCryptoExtensionPolicy).
+/* crypto extension policy limits (in-memory, PC only).
    HKS_CRYPTO_EXT_MAX_PER_USER lives in hks_type.h as part of the API contract. */
 constexpr uint32_t HKS_CRYPTO_EXT_BUNDLE_NAME_MAX_SIZE = 256;
 constexpr uint32_t HKS_CRYPTO_EXT_ABILITY_NAME_MAX_SIZE = 128;
