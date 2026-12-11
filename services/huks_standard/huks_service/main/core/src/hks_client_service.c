@@ -1631,11 +1631,13 @@ int32_t HksServiceAttestKey(const struct HksProcessInfo *processInfo, const stru
 }
 #endif // HKS_SUPPORT_API_ATTEST_KEY
 
-void HksServiceDeleteProcessInfo(const struct HksProcessInfo *processInfo, bool anco)
+void HksServiceDeleteProcessInfo(const struct HksProcessInfo *processInfo, bool anco, bool keepData)
 {
 #ifndef __LITEOS_M__
     HKS_LOG_I("remove session");
     DeleteSessionByProcessInfo(processInfo);
+
+    HKS_IF_TRUE_RETURN_VOID(keepData)
 
     if (processInfo->processName.size == 0) {
         HksServiceDeleteUserIDKeyAliasFile(&processInfo->userId);
@@ -1654,6 +1656,7 @@ void HksServiceDeleteProcessInfo(const struct HksProcessInfo *processInfo, bool 
         }
     }
 #else
+    (void)keepData;
     (void)anco;
     (void)processInfo;
 #endif

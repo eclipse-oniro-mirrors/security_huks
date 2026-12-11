@@ -171,10 +171,8 @@ static int32_t DealPackageRemovedEvent(const OHOS::EventFwk::Want &want, const s
     HKS_LOG_I("package removed: uid: %" LOG_PUBLIC "d userId: %" LOG_PUBLIC "d, anco: %" LOG_PUBLIC "d, "
         "keepData: %" LOG_PUBLIC "d", uid, userId, anco, keepData);
 
-    HKS_IF_TRUE_RETURN(keepData, HKS_SUCCESS)
-
     ret = GetProcessInfo(userId, uid, &processInfo);
-    HKS_IF_TRUE_EXCU(ret == HKS_SUCCESS, HksServiceDeleteProcessInfo(&processInfo, anco));
+    HKS_IF_TRUE_EXCU(ret == HKS_SUCCESS, HksServiceDeleteProcessInfo(&processInfo, anco, keepData));
 #ifdef L2_STANDARD
     HKS_IF_TRUE_EXCU(ret == HKS_SUCCESS, HksServiceDeleteGroupKey(&processInfo, want));
 #endif
@@ -200,7 +198,7 @@ static void DealAllSystemEvent(const OHOS::EventFwk::CommonEventData &data)
         int userId = data.GetCode();
         HKS_LOG_I("HksService user removed: userId is %" LOG_PUBLIC "d", userId);
         GetUserId(userId, &(processInfo.userId));
-        HksServiceDeleteProcessInfo(&processInfo, false);
+        HksServiceDeleteProcessInfo(&processInfo, false, false);
     } else if (action == OHOS::EventFwk::CommonEventSupport::COMMON_EVENT_USER_UNLOCKED) {
         HKS_LOG_I("the credential-encrypted storage has become unlocked");
         int userId = data.GetCode();
