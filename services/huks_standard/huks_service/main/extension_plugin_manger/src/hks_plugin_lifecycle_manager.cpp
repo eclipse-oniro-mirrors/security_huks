@@ -634,7 +634,11 @@ int32_t HuksPluginLifeCycleMgr::CheckCryptoExtRegisterGuard(const struct HksProc
         return HKS_SUCCESS;   // missing ability name: leave it to the existing flow
     }
     std::string bundleName;
-    (void)HksGetBundleNameFromUid(info.uidInt, bundleName);   // empty on failure = not hit
+    if (HksGetBundleNameFromUid(info.uidInt, bundleName) != HKS_SUCCESS) {
+        // transient BMS failure: the empty name just misses the allowlist and the unlock
+        // check below still decides - fail-closed, consistent with the ukey main flow
+        HKS_LOG_E("get bundle name from uid failed, uid %" LOG_PUBLIC "u, treat as not in list", info.uidInt);
+    }
     std::string ability(abilityName.second.begin(), abilityName.second.end());
     if (QueryCryptoExtPolicy(info.userIdInt, bundleName, ability)) {
         HKS_LOG_I("allowlist hit, register proceed, userId %" LOG_PUBLIC "d", info.userIdInt);

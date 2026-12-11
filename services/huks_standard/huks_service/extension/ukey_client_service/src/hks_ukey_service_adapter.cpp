@@ -80,9 +80,17 @@ int32_t HksIpcProviderRegAdapter(const struct HksProcessInfo *processInfo, const
 int32_t HksIpcSetCryptoExtPolicyAdapter(int32_t userId,
     const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount)
 {
-    // minimal defensive check; the authoritative validation is the class contract in SetCryptoExtPolicy
+    // minimal defensive check; the authoritative validation (length limits etc.) is the
+    // class contract in SetCryptoExtPolicy - here we only guard the string construction
     if ((policies == nullptr) && (policyCount != 0)) {
         return HKS_ERROR_INVALID_ARGUMENT;
+    }
+    for (uint32_t i = 0; i < policyCount; ++i) {
+        // null data on any entry is rejected regardless of size: std::string(nullptr, 0)
+        // is UB by the letter of the standard, and empty entries are rejected by the class anyway
+        if ((policies[i].bundleName.data == nullptr) || (policies[i].abilityName.data == nullptr)) {
+            return HKS_ERROR_INVALID_ARGUMENT;
+        }
     }
 
     std::vector<std::pair<std::string, std::string>> cppPolicies;
