@@ -14,6 +14,7 @@
  */
 
 #include <gtest/gtest.h>
+#include <cstdlib>
 #include "message_parcel.h"
 
 #include "hks_log.h"
@@ -59,6 +60,7 @@ void HksIpcServiceTest::SetUp()
 
 void HksIpcServiceTest::TearDown()
 {
+    std::system("find /data/service/el1/public/huks_service -user root -delete");
 }
 
 /**

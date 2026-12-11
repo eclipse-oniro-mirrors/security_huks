@@ -184,6 +184,7 @@ static int32_t MapDcmErrorCodeToHuks(DcmAnonymousResponse *response)
         case DCM_ERROR_NETWORK_UNAVALIABLE:
             return HKS_ERROR_CODE_NETWORK_UNAVAILABLE;
         
+        case DCM_ERROR_REQUEST_TIME_OUT:
         case DCM_ERROR_SERVICE_TIME_OUT:
             return HUKS_ERR_CODE_BUSY;
         
@@ -243,7 +244,7 @@ void HksDcmCallback(DcmAnonymousResponse *response)
     int32_t hksErrorCode = HKS_SUCCESS;
     if (response->errCode != DCM_SUCCESS) {
         HksReport(__func__, nullptr, nullptr, response->errCode);
-        hksErrorCode = HUKS_ERR_CODE_EXTERNAL_ERROR;
+        hksErrorCode = MapDcmErrorCodeToHuks(response);
     }
     HKS_LOG_I("dcm callback requestId %" LOG_PUBLIC PRIu64, response->requestId);
     std::lock_guard<std::mutex> lockGuard(g_instancesList.GetMutex());
