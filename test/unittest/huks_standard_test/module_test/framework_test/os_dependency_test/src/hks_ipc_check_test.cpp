@@ -1741,4 +1741,215 @@ HWTEST_F(HksFrameworkIpcCheckTest, HksFrameworkIpcCheckTest058, TestSize.Level0)
     HksFreeParamSet(&paramSetIn);
     HksFreeParamSet(&paramSetOut);
 }
+
+#ifdef HKS_UKEY_EXTENSION_CRYPTO
+/**
+ * @tc.name: HksFrameworkIpcCheckTest042
+ * @tc.desc: size-limit branches of HksCheckIpcBlob / BlobAndParamSet / TwoBlobsParamSet / BlobAndCertInfo
+ */
+HWTEST_F(HksFrameworkIpcCheckTest, HksFrameworkIpcCheckTest059, TestSize.Level0)
+{
+    uint8_t buf[8] = { 0 };
+    struct HksParamSet *ps = nullptr;
+    ASSERT_EQ(HksInitParamSet(&ps), HKS_SUCCESS);
+    ASSERT_EQ(HksBuildParamSet(&ps), HKS_SUCCESS);
+
+    // HksCheckIpcBlob: blob->size > maxSize
+    struct HksBlob big = { MAX_PROCESS_SIZE + 1, buf };
+    EXPECT_EQ(HksCheckIpcBlob(&big, MAX_PROCESS_SIZE / 2), HKS_ERROR_INVALID_ARGUMENT);
+    // HksCheckIpcBlob: sizeof + ALIGN(blob->size) > MAX_PROCESS_SIZE (size = MAX-1, aligns to MAX)
+    struct HksBlob nearMax = { MAX_PROCESS_SIZE - 1, buf };
+    EXPECT_EQ(HksCheckIpcBlob(&nearMax, MAX_PROCESS_SIZE), HKS_ERROR_INVALID_ARGUMENT);
+
+    // HksCheckIpcBlobAndParamSet: total size overflow (blob + paramSet + size fields)
+    struct HksBlob blobOf = { MAX_PROCESS_SIZE - ps->paramSetSize, buf };
+    EXPECT_EQ(HksCheckIpcBlobAndParamSet(&blobOf, ps, MAX_PROCESS_SIZE), HKS_ERROR_INVALID_ARGUMENT);
+
+    // HksCheckIpcTwoBlobsParamSet: total overflow with two blobs
+    struct HksBlob small = { 8, buf };
+    struct HksBlob blobOf2 = { MAX_PROCESS_SIZE - ps->paramSetSize - 8, buf };
+    EXPECT_EQ(HksCheckIpcTwoBlobsParamSet(&blobOf2, &small, ps, MAX_PROCESS_SIZE, MAX_PROCESS_SIZE),
+        HKS_ERROR_INVALID_ARGUMENT);
+
+    // HksCheckIpcBlobAndCertInfo: empty certInfo fields (index.size == 0)
+    struct HksBlob alias = { 8, buf };
+    struct HksExtCertInfo emptyCert = {};
+    emptyCert.purpose = 1;
+    emptyCert.index.size = 0;
+    emptyCert.index.data = nullptr;
+    emptyCert.cert.size = 0;
+    emptyCert.cert.data = nullptr;
+    EXPECT_EQ(HksCheckIpcBlobAndCertInfo(&alias, &emptyCert, ps, MAX_PROCESS_SIZE), HKS_ERROR_INVALID_ARGUMENT);
+
+    // HksCheckIpcBlobAndCertInfo: single field exceeds MAX
+    struct HksExtCertInfo bigCert = {};
+    bigCert.purpose = 1;
+    bigCert.index.size = 8;
+    bigCert.index.data = buf;
+    bigCert.cert.size = 8;
+    bigCert.cert.data = buf;
+    struct HksBlob blobBig = { MAX_PROCESS_SIZE + 1, buf };
+    EXPECT_EQ(HksCheckIpcBlobAndCertInfo(&blobBig, &bigCert, ps, MAX_PROCESS_SIZE), HKS_ERROR_INVALID_ARGUMENT);
+    bigCert.index.size = MAX_PROCESS_SIZE + 1;
+    EXPECT_EQ(HksCheckIpcBlobAndCertInfo(&alias, &bigCert, ps, MAX_PROCESS_SIZE), HKS_ERROR_INVALID_ARGUMENT);
+    bigCert.index.size = 8;
+    bigCert.cert.size = MAX_PROCESS_SIZE + 1;
+    EXPECT_EQ(HksCheckIpcBlobAndCertInfo(&alias, &bigCert, ps, MAX_PROCESS_SIZE), HKS_ERROR_INVALID_ARGUMENT);
+
+    HksFreeParamSet(&ps);
+}
+#endif
+
+/**
+ * @tc.name: HksFrameworkIpcCheckTest060
+ * @tc.desc: single-field over-limit branches of per-api ipc checks
+ */
+HWTEST_F(HksFrameworkIpcCheckTest, HksFrameworkIpcCheckTest060, TestSize.Level0)
+{
+    uint8_t buf[8] = { 0 };
+    struct HksParamSet *ps = nullptr;
+    ASSERT_EQ(HksInitParamSet(&ps), HKS_SUCCESS);
+    ASSERT_EQ(HksBuildParamSet(&ps), HKS_SUCCESS);
+
+    struct HksBlob alias = { 8, buf };
+    struct HksBlob over = { MAX_PROCESS_SIZE + 1, buf };
+
+    // ImportKey: key->size > MAX_PROCESS_SIZE
+    EXPECT_EQ(HksCheckIpcImportKey(&alias, ps, &over), HKS_ERROR_INVALID_ARGUMENT);
+    // ImportWrappedKey: keyAlias / wrappingKeyAlias / wrappedKeyData over limit
+    EXPECT_EQ(HksCheckIpcImportWrappedKey(&over, &alias, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    EXPECT_EQ(HksCheckIpcImportWrappedKey(&alias, &over, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    EXPECT_EQ(HksCheckIpcImportWrappedKey(&alias, &alias, ps, &over), HKS_ERROR_INVALID_ARGUMENT);
+    // AgreeKey: privateKey / peerPublicKey over limit
+    EXPECT_EQ(HksCheckIpcAgreeKey(ps, &over, &alias, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    EXPECT_EQ(HksCheckIpcAgreeKey(ps, &alias, &over, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // RenameKeyAlias: over limit
+    EXPECT_EQ(HksCheckIpcRenameKeyAlias(&over, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    EXPECT_EQ(HksCheckIpcRenameKeyAlias(&alias, ps, &over), HKS_ERROR_INVALID_ARGUMENT);
+    // UnwrapKey: keyAlias / wrappedKey over limit
+    EXPECT_EQ(HksCheckIpcUnwrapKey(&over, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    EXPECT_EQ(HksCheckIpcUnwrapKey(&alias, ps, &over), HKS_ERROR_INVALID_ARGUMENT);
+    // SetStorage: keyAlias / data over limit
+    EXPECT_EQ(HksCheckIpcSetStorage(&over, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    EXPECT_EQ(HksCheckIpcSetStorage(&alias, ps, &over), HKS_ERROR_INVALID_ARGUMENT);
+    // CertificateChain: keyAlias over limit
+    struct HksBlob certs[2] = { { 8, buf }, { 8, buf } };
+    struct HksCertChain chain = { certs, 2 };
+    EXPECT_EQ(HksCheckIpcCertificateChain(&over, ps, &chain), HKS_ERROR_INVALID_ARGUMENT);
+
+    HksFreeParamSet(&ps);
+}
+
+/**
+ * @tc.name: HksFrameworkIpcCheckTest061
+ * @tc.desc: total-size overflow branches of per-api ipc checks
+ */
+HWTEST_F(HksFrameworkIpcCheckTest, HksFrameworkIpcCheckTest061, TestSize.Level0)
+{
+    uint8_t buf[8] = { 0 };
+    struct HksParamSet *ps = nullptr;
+    ASSERT_EQ(HksInitParamSet(&ps), HKS_SUCCESS);
+    ASSERT_EQ(HksBuildParamSet(&ps), HKS_SUCCESS);
+
+    struct HksBlob alias = { 8, buf };
+    uint32_t rem = MAX_PROCESS_SIZE - ps->paramSetSize; // remainder after paramSet aligned
+
+    // ImportKey: keyAlias + paramSet + key overflows
+    struct HksBlob k1 = { rem - 8, buf };
+    EXPECT_EQ(HksCheckIpcImportKey(&k1, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // ImportWrappedKey: total overflow
+    struct HksBlob k2 = { rem - 8, buf };
+    EXPECT_EQ(HksCheckIpcImportWrappedKey(&k2, &alias, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // DeleteKey: keyAlias + paramSet overflow
+    struct HksBlob k3 = { rem, buf };
+    EXPECT_EQ(HksCheckIpcDeleteKey(&k3, ps), HKS_ERROR_INVALID_ARGUMENT);
+    // ExportPublicKey: keyAlias + paramSet + key overflow
+    EXPECT_EQ(HksCheckIpcExportPublicKey(&k3, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // GetKeyParamSet: keyAlias + paramSetIn + paramSetOut overflow
+    EXPECT_EQ(HksCheckIpcGetKeyParamSet(&k3, ps, ps), HKS_ERROR_INVALID_ARGUMENT);
+    // KeyExist: keyAlias + paramSet overflow
+    EXPECT_EQ(HksCheckIpcKeyExist(&k3, ps), HKS_ERROR_INVALID_ARGUMENT);
+    // AgreeKey: total overflow
+    EXPECT_EQ(HksCheckIpcAgreeKey(ps, &k3, &alias, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // DeriveKey: total overflow
+    EXPECT_EQ(HksCheckIpcDeriveKey(ps, &k3, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // RenameKeyAlias: total overflow
+    EXPECT_EQ(HksCheckIpcRenameKeyAlias(&k3, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // ChangeStorageLevel: total overflow
+    EXPECT_EQ(HksCheckIpcChangeStorageLevel(&k3, ps, ps), HKS_ERROR_INVALID_ARGUMENT);
+    // WrapKey: total overflow
+    EXPECT_EQ(HksCheckIpcWrapKey(&k3, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // UnwrapKey: total overflow
+    EXPECT_EQ(HksCheckIpcUnwrapKey(&k3, ps, &alias), HKS_ERROR_INVALID_ARGUMENT);
+    // ListAliases: paramSet alone over limit (mutate paramSetSize)
+    ps->paramSetSize = MAX_PROCESS_SIZE + 1;
+    EXPECT_EQ(HksCheckIpcListAliases(ps), HKS_ERROR_INVALID_ARGUMENT);
+    ps->paramSetSize = 8;
+
+    HksFreeParamSet(&ps);
+}
+
+/**
+ * @tc.name: HksFrameworkIpcCheckTest062
+ * @tc.desc: HksCheckIpcGetKeyInfoList loop overflow / blob error branches
+ */
+HWTEST_F(HksFrameworkIpcCheckTest, HksFrameworkIpcCheckTest062, TestSize.Level0)
+{
+    uint8_t buf[8] = { 0 };
+    struct HksParamSet *ps = nullptr;
+    ASSERT_EQ(HksInitParamSet(&ps), HKS_SUCCESS);
+    ASSERT_EQ(HksBuildParamSet(&ps), HKS_SUCCESS);
+
+    // listCount too large: (MAX - ALIGN(paramSet) - overhead) < listCount
+    EXPECT_EQ(HksCheckIpcGetKeyInfoList(nullptr, ps, MAX_PROCESS_SIZE), HKS_ERROR_INVALID_ARGUMENT);
+
+    struct HksParamSet *inner = nullptr;
+    ASSERT_EQ(HksInitParamSet(&inner), HKS_SUCCESS);
+    ASSERT_EQ(HksBuildParamSet(&inner), HKS_SUCCESS);
+
+    // alias blob invalid (data null)
+    struct HksKeyInfo infos[2] = {};
+    infos[0].alias.size = 8;
+    infos[0].alias.data = nullptr;
+    infos[0].paramSet = inner;
+    EXPECT_EQ(HksCheckIpcGetKeyInfoList(infos, ps, 1), HKS_ERROR_INVALID_ARGUMENT);
+
+    // alias.size near uint32 max -> IsAdditionOverflow branch
+    infos[0].alias.data = buf;
+    infos[0].alias.size = 0xFFFFFFFF;
+    EXPECT_EQ(HksCheckIpcGetKeyInfoList(infos, ps, 1), HKS_ERROR_INVALID_ARGUMENT);
+
+    HksFreeParamSet(&inner);
+    HksFreeParamSet(&ps);
+}
+
+/**
+ * @tc.name: HksFrameworkIpcCheckTest063
+ * @tc.desc: HksCheckIpcCertificateChain per-cert accumulation overflow branches
+ */
+HWTEST_F(HksFrameworkIpcCheckTest, HksFrameworkIpcCheckTest063, TestSize.Level0)
+{
+    uint8_t buf[8] = { 0 };
+    struct HksParamSet *ps = nullptr;
+    ASSERT_EQ(HksInitParamSet(&ps), HKS_SUCCESS);
+    ASSERT_EQ(HksBuildParamSet(&ps), HKS_SUCCESS);
+
+    struct HksBlob alias = { 8, buf };
+
+    // first cert huge -> bufSize becomes huge; second cert triggers sizeof-overflow branch
+    struct HksBlob certs[2] = {};
+    certs[0].size = 0xFFFFFFF0;
+    certs[0].data = buf;
+    certs[1].size = 8;
+    certs[1].data = buf;
+    struct HksCertChain chain = { certs, 2 };
+    EXPECT_EQ(HksCheckIpcCertificateChain(&alias, ps, &chain), HKS_ERROR_INVALID_ARGUMENT);
+
+    // two large certs -> ALIGN accumulation overflow branch
+    certs[0].size = 0x80000000;
+    certs[1].size = 0x80000000;
+    EXPECT_EQ(HksCheckIpcCertificateChain(&alias, ps, &chain), HKS_ERROR_INVALID_ARGUMENT);
+
+    HksFreeParamSet(&ps);
+}
 }

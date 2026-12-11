@@ -118,4 +118,122 @@ HWTEST_F(HksClientServiceAdapterTest, HksClientServiceAdapterTest002, TestSize.L
     HKS_FREE(pubKey->data);
     HKS_FREE(pubKey);
 }
+
+/**
+ * @tc.name: HksClientServiceAdapterTest003
+ * @tc.desc: TranslateToX509PublicKey corrupted size fields
+ */
+HWTEST_F(HksClientServiceAdapterTest, HksClientServiceAdapterTest003, TestSize.Level0)
+{
+    uint8_t buf[64] = { 0 };
+    struct HksPubKeyInfo *info = (struct HksPubKeyInfo *)buf;
+    info->keyAlg = HKS_ALG_RSA;
+    info->keySize = 512;
+    info->nOrXSize = 8;
+    info->eOrYSize = 8;
+    struct HksBlob pubKey = { sizeof(struct HksPubKeyInfo) + 16, buf };
+    struct HksBlob x509Key = { 0, nullptr };
+
+    /* nOrXSize exceeds remaining data */
+    info->nOrXSize = 32;
+    EXPECT_EQ(TranslateToX509PublicKey(&pubKey, &x509Key), HKS_ERROR_INVALID_ARGUMENT);
+    info->nOrXSize = 8;
+    /* eOrYSize exceeds remaining data */
+    info->eOrYSize = 32;
+    EXPECT_EQ(TranslateToX509PublicKey(&pubKey, &x509Key), HKS_ERROR_INVALID_ARGUMENT);
+    info->eOrYSize = 8;
+}
+
+/**
+ * @tc.name: HksClientServiceAdapterTest004
+ * @tc.desc: TranslateToX509PublicKeySwitchAlg per-alg branches with synthetic material
+ */
+HWTEST_F(HksClientServiceAdapterTest, HksClientServiceAdapterTest004, TestSize.Level0)
+{
+    uint8_t buf[80] = { 0 };
+    struct HksBlob x509Key = { 0, nullptr };
+    struct HksPubKeyInfo *info = (struct HksPubKeyInfo *)buf;
+    uint8_t *mat = buf + sizeof(struct HksPubKeyInfo);
+    for (uint32_t i = 0; i < 32; i++) {
+        mat[i] = (uint8_t)(i + 1);
+    }
+
+    /* ECC with unsupported keySize -> GetEccNid fails */
+    info->keyAlg = HKS_ALG_ECC;
+    info->keySize = 999;
+    info->nOrXSize = 16;
+    info->eOrYSize = 16;
+    struct HksBlob pubEcc = { sizeof(struct HksPubKeyInfo) + 32, buf };
+    EXPECT_NE(TranslateToX509PublicKey(&pubEcc, &x509Key), HKS_SUCCESS);
+
+    /* SM2 with unsupported keySize */
+    info->keyAlg = HKS_ALG_SM2;
+    EXPECT_NE(TranslateToX509PublicKey(&pubEcc, &x509Key), HKS_SUCCESS);
+
+    /* DH with unsupported keySize -> GetDhNid fails */
+    info->keyAlg = HKS_ALG_DH;
+    EXPECT_NE(TranslateToX509PublicKey(&pubEcc, &x509Key), HKS_SUCCESS);
+
+    /* DSA path with short material */
+    info->keyAlg = HKS_ALG_DSA;
+    EXPECT_NE(TranslateToX509PublicKey(&pubEcc, &x509Key), HKS_SUCCESS);
+
+    /* Curve25519 path (32-byte material): synthetic material converts fine */
+    info->keyAlg = HKS_ALG_X25519;
+    info->nOrXSize = 32;
+    info->eOrYSize = 0;
+    struct HksBlob pubX = { sizeof(struct HksPubKeyInfo) + 32, buf };
+    EXPECT_EQ(TranslateToX509PublicKey(&pubX, &x509Key), HKS_SUCCESS);
+
+    /* RSA path with valid-looking n/e: converts fine */
+    info->keyAlg = HKS_ALG_RSA;
+    info->nOrXSize = 16;
+    info->eOrYSize = 16;
+    EXPECT_EQ(TranslateToX509PublicKey(&pubEcc, &x509Key), HKS_SUCCESS);
+
+    /* unknown alg -> default branch */
+    info->keyAlg = (enum HksKeyAlg)0x9999;
+    EXPECT_EQ(TranslateToX509PublicKey(&pubEcc, &x509Key), HKS_ERROR_INVALID_ARGUMENT);
+}
+
+/**
+ * @tc.name: HksClientServiceAdapterTest005
+ * @tc.desc: TranslateFromX509PublicKey invalid input branches
+ */
+HWTEST_F(HksClientServiceAdapterTest, HksClientServiceAdapterTest005, TestSize.Level0)
+{
+    uint8_t buf[64] = { 0 };
+    struct HksBlob out = { 0, nullptr };
+    EXPECT_EQ(TranslateFromX509PublicKey(HKS_ALG_RSA, nullptr, &out), HKS_ERROR_INVALID_ARGUMENT);
+    struct HksBlob bad = { 8, nullptr };
+    EXPECT_EQ(TranslateFromX509PublicKey(HKS_ALG_RSA, &bad, &out), HKS_ERROR_INVALID_ARGUMENT);
+    struct HksBlob small = { 8, buf };
+    EXPECT_EQ(TranslateFromX509PublicKey(HKS_ALG_RSA, &small, nullptr), HKS_ERROR_INVALID_ARGUMENT);
+    /* garbage x509 data -> d2i_PUBKEY fails */
+    EXPECT_EQ(TranslateFromX509PublicKey(HKS_ALG_RSA, &small, &out), HKS_ERROR_INVALID_ARGUMENT);
+}
+
+/**
+ * @tc.name: HksClientServiceAdapterTest006
+ * @tc.desc: MlDsa/MlKem inner-format translate invalid inputs
+ */
+HWTEST_F(HksClientServiceAdapterTest, HksClientServiceAdapterTest006, TestSize.Level0)
+{
+    uint8_t buf[64] = { 0 };
+    struct HksBlob key = { 32, buf };
+    struct HksBlob out = { 0, nullptr };
+    struct HksParamSet *ps = nullptr;
+    ASSERT_EQ(HksInitParamSet(&ps), HKS_SUCCESS);
+    ASSERT_EQ(HksBuildParamSet(&ps), HKS_SUCCESS);
+
+    EXPECT_NE(TranslateToInnerMlDsaFormat(nullptr, &key, &out), HKS_SUCCESS);
+    EXPECT_NE(TranslateToInnerMlDsaFormat(ps, nullptr, &out), HKS_SUCCESS);
+    EXPECT_NE(TranslateToInnerMlDsaFormat(ps, &key, nullptr), HKS_SUCCESS);
+
+    EXPECT_NE(TranslateToInnerMlKemFormat(nullptr, &key, &out), HKS_SUCCESS);
+    EXPECT_NE(TranslateToInnerMlKemFormat(ps, nullptr, &out), HKS_SUCCESS);
+    EXPECT_NE(TranslateToInnerMlKemFormat(ps, &key, nullptr), HKS_SUCCESS);
+
+    HksFreeParamSet(&ps);
+}
 }
