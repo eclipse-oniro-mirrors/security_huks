@@ -57,32 +57,6 @@
 #define HKS_AES_GCM_NONCE_LEN            12
 #define HKS_AES_CCM_NONCE_LEN            7
 #define HKS_ML_DSA_MESSAGE_MAX_SIZE      102400
-#define HKS_RSA_PKCS_NUM                 11
-
-static int32_t GetPlainTextSize(uint32_t digest, uint32_t keySize, uint32_t padding, uint32_t *plainTextSize)
-{
-    if (padding == HKS_PADDING_OAEP) {
-        uint32_t digestLen;
-        int32_t ret = HksGetDigestLen(digest, &digestLen);
-        HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "GetDigestLen failed, ret = %" LOG_PUBLIC "x", ret)
-
-        if (keySize <= (HKS_RSA_OAEP_DIGEST_NUM * digestLen + HKS_RSA_OAEP_DIGEST_NUM)) {
-            return HKS_ERROR_INVALID_KEY_FILE;
-        }
-        *plainTextSize = keySize - HKS_RSA_OAEP_DIGEST_NUM * digestLen - HKS_RSA_OAEP_DIGEST_NUM;
-    } else if (padding == HKS_PADDING_PKCS1_V1_5) {
-        if (keySize <= HKS_RSA_PKCS_NUM) {
-            HKS_LOG_E("invalid keySize: %" LOG_PUBLIC "u, keySize must be greater than 11", keySize);
-            return HKS_ERROR_INVALID_KEY_FILE;
-        }
-        *plainTextSize = keySize - HKS_RSA_PKCS_NUM;
-    } else {
-        HKS_LOG_E("invalid padding: %" LOG_PUBLIC "u", padding);
-        return HKS_ERROR_BUFFER_TOO_SMALL;
-    }
-
-    return HKS_SUCCESS;
-}
 
 static int32_t CheckRsaCipherData(bool isEncrypt, uint32_t keyLen, struct HksUsageSpec *usageSpec,
     const struct HksBlob *outData)
@@ -90,26 +64,36 @@ static int32_t CheckRsaCipherData(bool isEncrypt, uint32_t keyLen, struct HksUsa
     uint32_t keySize = keyLen / HKS_BITS_PER_BYTE;
     uint32_t padding = usageSpec->padding;
     uint32_t digest = usageSpec->digest;
-    uint32_t size = 0;
-
-    if (padding == HKS_PADDING_NONE || isEncrypt) {
+ 
+    if (padding == HKS_PADDING_NONE) {
         if (outData->size < keySize) {
             HKS_LOG_E("outData buffer too small size: %" LOG_PUBLIC "u, keySize: %" LOG_PUBLIC "u",
                 outData->size, keySize);
             return HKS_ERROR_BUFFER_TOO_SMALL;
         }
-        return HKS_SUCCESS;
+    } else if (padding == HKS_PADDING_OAEP) {
+        uint32_t digestLen;
+        int32_t ret = HksGetDigestLen(digest, &digestLen);
+        HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "GetDigestLen failed, ret = %" LOG_PUBLIC "x", ret)
+        if (keySize <= (HKS_RSA_OAEP_DIGEST_NUM * digestLen + HKS_RSA_OAEP_DIGEST_NUM)) {
+            return HKS_ERROR_INVALID_KEY_FILE;
+        }
+ 
+        uint32_t size = keySize - HKS_RSA_OAEP_DIGEST_NUM * digestLen - HKS_RSA_OAEP_DIGEST_NUM;
+        if (isEncrypt) {
+            if (outData->size < keySize) {
+                HKS_LOG_E("encrypt, outData buffer too small size: %" LOG_PUBLIC "u, keySize: %" LOG_PUBLIC "u",
+                    outData->size, keySize);
+                return HKS_ERROR_BUFFER_TOO_SMALL;
+            }
+        } else {
+            if (outData->size < size) {
+                HKS_LOG_E("decrypt, outData buffer too small size: %" LOG_PUBLIC "u, keySize: %" LOG_PUBLIC "u",
+                    outData->size, keySize);
+                return HKS_ERROR_BUFFER_TOO_SMALL;
+            }
+        }
     }
-
-    int32_t ret = GetPlainTextSize(digest, keySize, padding, &size);
-    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "GetPlainTextSize failed, ret = %" LOG_PUBLIC "d", ret)
-
-    if (outData->size < size) {
-        HKS_LOG_E("outData too small size: %" LOG_PUBLIC "u, keySize: %" LOG_PUBLIC "u, padding: %" LOG_PUBLIC "u",
-            outData->size, keySize, padding);
-        return HKS_ERROR_BUFFER_TOO_SMALL;
-    }
-
     return HKS_SUCCESS;
 }
 
