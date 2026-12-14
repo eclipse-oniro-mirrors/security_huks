@@ -58,5 +58,10 @@ void HksFrameworkIpcCheckTest038();
 void HksFrameworkIpcCheckTest039();
 void HksFrameworkIpcCheckTest040();
 void HksFrameworkIpcCheckTest041();
+void HksFrameworkIpcCheckTest059();
+void HksFrameworkIpcCheckTest060();
+void HksFrameworkIpcCheckTest061();
+void HksFrameworkIpcCheckTest062();
+void HksFrameworkIpcCheckTest063();
 }
 #endif // HKS_IPC_CHECK_TEST_H
