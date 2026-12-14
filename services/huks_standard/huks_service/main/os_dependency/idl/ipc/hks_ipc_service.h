@@ -110,6 +110,10 @@ void HksIpcServiceEncapsulate(const struct HksBlob *srcData, const uint8_t *cont
 
 void HksIpcServiceDecapsulate(const struct HksBlob *srcData, const uint8_t *context);
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+void HksIpcServiceSetCryptoExtensionPolicy(const struct HksBlob *srcData, const uint8_t *context);
+#endif
+
 #ifdef __cplusplus
 }
 #endif

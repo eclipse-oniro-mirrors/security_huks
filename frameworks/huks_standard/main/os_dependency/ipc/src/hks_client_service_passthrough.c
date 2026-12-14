@@ -513,6 +513,15 @@ int32_t HksClientWrapKey(const struct HksBlob *keyAlias, const struct HksParamSe
     return HKS_ERROR_API_NOT_SUPPORTED;
 }
 
+int32_t HksClientSetCryptoExtensionPolicy(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount)
+{
+    (void)userId;
+    (void)policies;
+    (void)policyCount;
+    return HKS_ERROR_API_NOT_SUPPORTED;
+}
+
 int32_t HksClientUnwrapKey(const struct HksBlob *keyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *wrappedKey)
 {

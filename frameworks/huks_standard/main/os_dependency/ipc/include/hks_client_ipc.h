@@ -17,6 +17,7 @@
 #define HKS_CLIENT_IPC_H
 
 #include "hks_ipc_serialization.h"
+#include "hks_type.h"
 #include "hks_type_inner.h"
 
 #ifdef __cplusplus
@@ -131,6 +132,11 @@ int32_t HksClientWrapKey(const struct HksBlob *keyAlias, const struct HksParamSe
 
 int32_t HksClientUnwrapKey(const struct HksBlob *keyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *wrappedKey);
+
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HksClientSetCryptoExtensionPolicy(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount);
+#endif
 
 int32_t HksClientEncapsulate(const struct HksBlob *keyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *sharedKeyAlias, const struct HksParamSet *sharedKeyParamSet,

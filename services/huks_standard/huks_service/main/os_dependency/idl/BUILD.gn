@@ -23,6 +23,10 @@ config("huks_config") {
   if (huks_enable_ukey_config == true) {
     defines += [ "HKS_UKEY_EXTENSION_CRYPTO" ]
   }
+
+  if (huks_first_unlock_crypto_ability_allowlist_feature == true) {
+    defines += [ "HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST" ]
+  }
 }
 
 config("idl_export_core_includes") {

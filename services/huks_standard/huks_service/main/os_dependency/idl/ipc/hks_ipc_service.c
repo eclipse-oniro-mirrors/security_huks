@@ -1682,6 +1682,29 @@ void HksIpcServiceListAliases(const struct HksBlob *srcData, const uint8_t *cont
     HKS_FREE_BLOB(outBlob);
 }
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+void HksIpcServiceSetCryptoExtensionPolicy(const struct HksBlob *srcData, const uint8_t *context)
+{
+    int32_t userId = 0;
+    struct HksCryptoExtPolicyParam *policies = NULL;
+    uint32_t policyCount = 0;
+    int32_t ret;
+    do {
+        ret = HksSetCryptoExtensionPolicyUnpack(srcData, &userId, &policies, &policyCount);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "HksSetCryptoExtensionPolicyUnpack Ipc fail")
+
+        ret = HksCheckEnterpriseAuthCaller();
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "caller is not enterprise auth sa, ret = %" LOG_PUBLIC "d", ret)
+
+        ret = HksIpcSetCryptoExtPolicyAdapter(userId, policies, policyCount);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "HksIpcSetCryptoExtPolicyAdapter fail, ret = %" LOG_PUBLIC "d", ret)
+    } while (0);
+
+    HksSendResponse(context, ret, NULL);
+    HKS_FREE(policies);   // entry array allocated by Unpack (NULL-safe)
+}
+#endif
+
 void HksIpcServiceRenameKeyAlias(const struct HksBlob *srcData, const uint8_t *context)
 {
     int32_t ret;

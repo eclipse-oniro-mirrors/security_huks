@@ -48,6 +48,10 @@ if (os_level == "standard") {
 
     defines = [ "HKS_ENABLE_CLEAN_FILE" ]
 
+    if (huks_first_unlock_crypto_ability_allowlist_feature == true) {
+      defines += [ "HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST" ]
+    }
+
     deps = [
       "//base/security/huks/frameworks/huks_standard/main/common:libhuks_common_standard_static",
     ]

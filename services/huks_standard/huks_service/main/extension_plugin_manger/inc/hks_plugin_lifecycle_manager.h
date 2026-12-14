@@ -20,9 +20,12 @@
 #include <map>
 #include <memory>
 #include <safe_map.h>
+#include <set>
 #include <shared_mutex>
 #include <singleton.h>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "hks_cpp_abilityinfo.h"
 #include "hks_cpp_paramset.h"
@@ -35,6 +38,13 @@ namespace OHOS {
 namespace Security {
 namespace Huks {
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+/* crypto extension policy limits (in-memory, PC only).
+   HKS_CRYPTO_EXT_MAX_PER_USER lives in hks_type.h as part of the API contract. */
+constexpr uint32_t HKS_CRYPTO_EXT_BUNDLE_NAME_MAX_SIZE = 256;
+constexpr uint32_t HKS_CRYPTO_EXT_ABILITY_NAME_MAX_SIZE = 128;
+#endif
+
 class __attribute__((visibility("default"))) HuksPluginLifeCycleMgr :
     private OHOS::DelayedSingleton<HuksPluginLifeCycleMgr> {
 public:
@@ -42,6 +52,15 @@ public:
     static void ReleaseInstance();
     int32_t RegisterProvider(const struct HksProcessInfo &info, const std::string &AbilityName,
         const CppParamSet &paramSet);
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+    /* full overwrite of the user's policy set; empty input clears it */
+    int32_t SetCryptoExtPolicy(int32_t userId,
+        const std::vector<std::pair<std::string, std::string>> &policies);
+    /* test observation entry: how many policies the user currently has */
+    uint32_t GetCryptoExtPolicyCount(int32_t userId) const;
+    /* test/cleanup entry: clear all policies */
+    void ClearCryptoExtPolicy();
+#endif
     int32_t UnRegisterProvider(const struct HksProcessInfo &info, const std::string &AbilityName,
         const CppParamSet &paramSet, bool isdeath);
     int32_t OnCreateRemoteKeyHandle(const HksProcessInfo &processInfo, const std::string &index,
@@ -83,6 +102,16 @@ public:
         const CppParamSet &paramSet, std::string &resourceId, struct HksExternalErrorInfo **errInfo);
 
 private:
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+    /* first-unlock crypto ability allowlist guard (PC only, compiled only when the feature is enabled) */
+    int32_t CheckCryptoExtRegisterGuard(const struct HksProcessInfo &info, const CppParamSet &paramSet);
+    /* policy query, class-internal only (used by the register guard) */
+    bool QueryCryptoExtPolicy(int32_t userId, const std::string &bundleName,
+        const std::string &abilityName) const;
+    mutable std::mutex m_cryptoExtPolicyMutex_{};
+    std::map<int32_t, std::set<std::string>> m_cryptoExtPolicyMap_{};
+#endif
+
     std::atomic<int32_t> m_refCount{0};
     std::atomic<uint32_t> m_dlcloseGeneration{0};
     std::mutex soMutex{};

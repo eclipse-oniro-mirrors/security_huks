@@ -12,6 +12,7 @@
 # limitations under the License.
 
 import("//base/security/huks/build/config.gni")
+import("//base/security/huks/huks.gni")
 import("//build/ohos.gni")
 
 config("huks_ext_plugin_manager_config") {
@@ -36,6 +37,7 @@ if (os_level == "standard") {
       "//base/security/huks/frameworks/huks_standard/main/common/include",  # hks_task_executor.h
       "//base/security/huks/services/huks_standard/huks_service/extension/ukey/common/inc",
       "//base/security/huks/services/huks_standard/huks_service/extension/ukey/ext_life_cycle_manger/inc",
+      "//base/security/huks/services/huks_standard/huks_service/main/systemapi_wrap/bms/include",
     ]
     public_configs = [ ":huks_ext_plugin_manager_config" ]
     sources = [
@@ -66,5 +68,13 @@ if (os_level == "standard") {
       "hilog:libhilog",
       "ipc:ipc_core",
     ]
+
+    if (huks_first_unlock_crypto_ability_allowlist_feature == true) {
+      defines = [ "HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST" ]
+      if (has_os_account_part) {
+        defines += [ "HAS_OS_ACCOUNT_PART" ]
+        external_deps += [ "os_account:os_account_innerkits" ]
+      }
+    }
   }
 }

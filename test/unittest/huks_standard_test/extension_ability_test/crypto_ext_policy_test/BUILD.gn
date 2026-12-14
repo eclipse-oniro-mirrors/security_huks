@@ -1,0 +1,86 @@
+# Copyright (c) 2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+import("//base/security/huks/build/config.gni")
+import("//base/security/huks/huks.gni")
+import("//build/ohos.gni")
+import("//build/test.gni")
+
+if (huks_first_unlock_crypto_ability_allowlist_feature == true) {
+  module_output_path = "huks/huks/extension_unittest"
+  ohos_unittest("crypto_ext_policy_test") {
+    module_out_path = module_output_path
+    defines = [ "HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST" ]
+
+    include_dirs = [
+      ".",
+      "//base/security/huks/services/huks_standard/huks_service/main/extension_plugin_manger/inc",
+      "//base/security/huks/services/huks_standard/huks_service/extension/ukey/common/inc",
+      "//base/security/huks/services/huks_standard/huks_service/extension/ukey/connection/inc",
+      "//base/security/huks/frameworks/huks_standard/main/common/include",
+    ]
+
+    sources = [
+      # reuse the dlopen/dlsym/dlclose wrap of plugin_loader_test so the plugin manager
+      # sources can be linked in without touching the real SO
+      "../plugin_loader_test/plugin_interface_wrap.cpp",
+      "./hks_crypto_ext_policy_test.cpp",
+    ]
+
+    configs = [
+      "//base/security/huks/frameworks/config/build:l2_standard_common_config",
+    ]
+
+    deps = [
+      "//base/security/huks/services/huks_standard/huks_service/main/extension_plugin_manger:libhuks_ukey_plugin_extension_static",
+      "//base/security/huks/frameworks/huks_standard/main/common:libhuks_common_standard_static",
+      "//base/security/huks/services/huks_standard/huks_service/extension/ukey/common:huks_access_ext_base_include",
+    ]
+    external_deps = [
+      "ability_runtime:ability_connect_callback_stub",
+      "ability_runtime:ability_manager",
+      "c_utils:utils",
+      "googletest:gtest",
+      "hilog:libhilog",
+      "ipc:ipc_core",
+      "ipc:ipc_single",
+    ]
+
+    cflags = [
+      "-Wall",
+      "-Werror",
+    ]
+
+    ldflags = [
+      "-Wl,--wrap=dlopen",
+      "-Wl,--wrap=dlclose",
+      "-Wl,--wrap=dlsym",
+    ]
+
+    sanitize = {
+      integer_overflow = true
+      cfi = true
+      debug = false
+      cfi_cross_dso = true
+      boundary_sanitize = true
+      ubsan = true
+    }
+
+    subsystem_name = "security"
+    part_name = "huks"
+  }
+} else {
+  # stub target so upper-level unconditional dependency does not break build
+  group("crypto_ext_policy_test") {
+    testonly = true
+  }
+}

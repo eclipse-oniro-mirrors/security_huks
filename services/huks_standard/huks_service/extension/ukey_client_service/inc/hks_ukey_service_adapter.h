@@ -54,6 +54,13 @@ int32_t HksIpcServiceOnGetResourceIdAdapter(const struct HksProcessInfo *process
     const struct HksBlob *providerName, const struct HksParamSet *paramSet, struct HksBlob *resourceId,
     struct HksExternalErrorInfo **errInfo);
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+/* set crypto extension policy (enterprise auth sa only, checked at IPC handler);
+   full overwrite, zero count clears the user's policies */
+int32_t HksIpcSetCryptoExtPolicyAdapter(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount);
+#endif
+
 int32_t HksServiceOnUkeyGenerateKey(const struct HksProcessInfo *processInfo, const struct HksBlob *keyAlias,
     const struct HksParamSet *paramSet);
 int32_t HksServiceOnUkeyInitSession(const struct HksProcessInfo *processInfo, const struct HksBlob *keyAlias,

@@ -18,6 +18,17 @@
 #include "hks_cfi.h"
 #include "hks_ukey_common.h"
 #include <thread>
+#include <mutex>
+
+#include "hks_log.h"
+#include "hks_tag.h"
+
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+#include "hks_bms_api_wrap.h"
+#ifdef HAS_OS_ACCOUNT_PART
+#include "os_account_manager.h"
+#endif
+#endif
 
 #define NO_EXTENSION 0
 #define ONE_EXTENSION 1
@@ -58,6 +69,13 @@ int32_t HuksPluginLifeCycleMgr::RegisterProvider(const struct HksProcessInfo &in
     const std::string &providerName, const CppParamSet &paramSet)
 {
     int32_t ret;
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+    // first-unlock crypto ability allowlist guard runs before soMutex/dlopen: policy-hit or already-unlocked proceed,
+    // otherwise the register is rejected.
+    ret = CheckCryptoExtRegisterGuard(info, paramSet);
+    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "crypto ext register guard reject")
+#endif
+
     std::unique_lock<std::mutex> lock(soMutex);
     auto pluginLoader = HuksPluginLoader::GetInstanceWrapper();
     if (m_refCount.load() == NO_EXTENSION) {
@@ -544,6 +562,102 @@ ENABLE_CFI(int32_t HuksPluginLifeCycleMgr::OnGetResourceId(const HksProcessInfo 
     HKS_LOG_I("get resource id success");
     return HKS_SUCCESS;
 }
+
+// ===== crypto extension policy (in-memory, PC only) =====
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HuksPluginLifeCycleMgr::SetCryptoExtPolicy(int32_t userId,
+    const std::vector<std::pair<std::string, std::string>> &policies)
+{
+    if (userId < 0) {
+        HKS_LOG_E("invalid userId %" LOG_PUBLIC "d", userId);
+        return HKS_ERROR_INVALID_ARGUMENT;
+    }
+    if (policies.size() > HKS_CRYPTO_EXT_MAX_PER_USER) {
+        HKS_LOG_E("policy count %" LOG_PUBLIC "zu exceeds the limit", policies.size());
+        return HKS_ERROR_EXCEED_LIMIT;
+    }
+    for (const auto &policy : policies) {
+        if (policy.first.empty() || policy.first.size() > HKS_CRYPTO_EXT_BUNDLE_NAME_MAX_SIZE ||
+            policy.second.empty() || policy.second.size() > HKS_CRYPTO_EXT_ABILITY_NAME_MAX_SIZE) {
+            HKS_LOG_E("policy item invalid (empty or oversize)");
+            return HKS_ERROR_INVALID_ARGUMENT;
+        }
+    }
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    if (policies.empty()) {
+        m_cryptoExtPolicyMap_.erase(userId);       // zero count clears the user's policies
+        HKS_LOG_I("crypto ext policy cleared, userId %" LOG_PUBLIC "d", userId);
+        return HKS_SUCCESS;
+    }
+    std::set<std::string> newSet;
+    for (const auto &policy : policies) {
+        newSet.insert(policy.first + "#" + policy.second);   // natural dedup of duplicate items
+    }
+    m_cryptoExtPolicyMap_[userId] = std::move(newSet);      // full overwrite, atomic under the lock
+    HKS_LOG_I("crypto ext policy overwritten, userId %" LOG_PUBLIC "d, count %" LOG_PUBLIC "zu",
+        userId, policies.size());
+    return HKS_SUCCESS;
+}
+
+uint32_t HuksPluginLifeCycleMgr::GetCryptoExtPolicyCount(int32_t userId) const
+{
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    auto it = m_cryptoExtPolicyMap_.find(userId);
+    return (it == m_cryptoExtPolicyMap_.end()) ? 0 : static_cast<uint32_t>(it->second.size());
+}
+
+bool HuksPluginLifeCycleMgr::QueryCryptoExtPolicy(int32_t userId, const std::string &bundleName,
+    const std::string &abilityName) const
+{
+    if (userId < 0 || bundleName.empty() || abilityName.empty()) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    auto it = m_cryptoExtPolicyMap_.find(userId);
+    return (it != m_cryptoExtPolicyMap_.end()) &&
+        (it->second.count(bundleName + "#" + abilityName) > 0);
+}
+
+void HuksPluginLifeCycleMgr::ClearCryptoExtPolicy()
+{
+    std::lock_guard<std::mutex> lock(m_cryptoExtPolicyMutex_);
+    m_cryptoExtPolicyMap_.clear();
+}
+
+int32_t HuksPluginLifeCycleMgr::CheckCryptoExtRegisterGuard(const struct HksProcessInfo &info,
+    const CppParamSet &paramSet)
+{
+    // step 1: query the policy list first - hit proceeds without touching the unlock state
+    auto abilityName = paramSet.GetParam<HKS_EXT_CRYPTO_TAG_ABILITY_NAME>();
+    if (abilityName.first != HKS_SUCCESS) {
+        HKS_LOG_D("ability name missing, allowlist guard skipped");
+        return HKS_SUCCESS;   // missing ability name: leave it to the existing flow
+    }
+    std::string bundleName;
+    if (HksGetBundleNameFromUid(info.uidInt, bundleName) != HKS_SUCCESS) {
+        // transient BMS failure: the empty name just misses the allowlist and the unlock
+        // check below still decides - fail-closed, consistent with the ukey main flow
+        HKS_LOG_E("get bundle name from uid failed, uid %" LOG_PUBLIC "u, treat as not in list", info.uidInt);
+    }
+    std::string ability(abilityName.second.begin(), abilityName.second.end());
+    if (QueryCryptoExtPolicy(info.userIdInt, bundleName, ability)) {
+        HKS_LOG_I("allowlist hit, register proceed, userId %" LOG_PUBLIC "d", info.userIdInt);
+        return HKS_SUCCESS;
+    }
+    // step 2: not in the list - check whether the device is first-unlocked
+    bool isVerified = false;
+#ifdef HAS_OS_ACCOUNT_PART
+    OHOS::AccountSA::OsAccountManager::IsOsAccountVerified(info.userIdInt, isVerified);
+#endif
+    if (isVerified) {
+        HKS_LOG_I("first unlocked, register proceed, userId %" LOG_PUBLIC "d", info.userIdInt);
+        return HKS_SUCCESS;   // after first unlock: proceed (same as before)
+    }
+    HKS_LOG_E("register rejected: not in allowlist before first unlock, userId %" LOG_PUBLIC "d",
+        info.userIdInt);
+    return HKS_ERROR_NOT_IN_POLICY_LIST;   // not in list && before first unlock -> formal error code 12000020
+}
+#endif
 
 }
 }

@@ -1575,6 +1575,30 @@ int32_t HksClientListAliases(const struct HksParamSet *paramSet, struct HksKeyAl
     return ret;
 }
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HksClientSetCryptoExtensionPolicy(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount)
+{
+    int32_t ret;
+    struct HksBlob inBlob = { 0, NULL };
+    struct HksParamSet *newParamSet = NULL;
+    do {
+        ret = BuildParamSetNotNull(NULL, &newParamSet);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "build empty paramSet failed, ret = %" LOG_PUBLIC "d", ret)
+
+        ret = HksSetCryptoExtensionPolicyPack(userId, policies, policyCount, &inBlob);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "HksSetCryptoExtensionPolicyPack fail")
+
+        ret = HksSendRequest(HKS_MSG_SET_CRYPTO_EXTENSION_POLICY, &inBlob, NULL, newParamSet);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "HksSendRequest fail, ret = %" LOG_PUBLIC "d", ret)
+    } while (0);
+
+    HKS_FREE_BLOB(inBlob);
+    HksFreeParamSet(&newParamSet);
+    return ret;
+}
+#endif
+
 int32_t HksClientRenameKeyAlias(const struct HksBlob *oldKeyAlias, const struct HksParamSet *paramSet,
     const struct HksBlob *newKeyAlias)
 {

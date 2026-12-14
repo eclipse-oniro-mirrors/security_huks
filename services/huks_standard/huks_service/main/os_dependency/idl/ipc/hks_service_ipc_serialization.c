@@ -700,6 +700,55 @@ int32_t HksListAliasesUnpack(const struct HksBlob *srcData, struct HksParamSet *
     return ret;
 }
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HksSetCryptoExtensionPolicyUnpack(const struct HksBlob *srcData, int32_t *userId,
+    struct HksCryptoExtPolicyParam **policies, uint32_t *policyCount)
+{
+    uint32_t offset = 0;
+    uint32_t userIdTmp = 0;
+    *policies = NULL;
+    *policyCount = 0;
+    int32_t ret;
+    do {
+        ret = GetUint32FromBuffer(&userIdTmp, srcData, &offset);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get userId failed!")
+        *userId = (int32_t)userIdTmp;
+
+        uint32_t countTmp = 0;
+        ret = GetUint32FromBuffer(&countTmp, srcData, &offset);
+        HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get policyCount failed!")
+        if (countTmp > HKS_CRYPTO_EXT_MAX_PER_USER) {
+            HKS_LOG_E("policy count %" LOG_PUBLIC "u exceed limit", countTmp);
+            ret = HKS_ERROR_EXCEED_LIMIT;
+            break;
+        }
+        if (countTmp == 0) {
+            break;   // clear path: no entries to unpack
+        }
+        struct HksCryptoExtPolicyParam *buf =
+            (struct HksCryptoExtPolicyParam *)HksMalloc(sizeof(struct HksCryptoExtPolicyParam) * countTmp);
+        if (buf == NULL) {
+            ret = HKS_ERROR_MALLOC_FAIL;
+            break;
+        }
+        for (uint32_t i = 0; i < countTmp; ++i) {
+            ret = GetBlobFromBuffer(&buf[i].bundleName, srcData, &offset);
+            HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get bundleName failed!")
+
+            ret = GetBlobFromBuffer(&buf[i].abilityName, srcData, &offset);
+            HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get abilityName failed!")
+        }
+        if (ret == HKS_SUCCESS) {
+            *policies = buf;
+            *policyCount = countTmp;
+        } else {
+            HKS_FREE(buf);
+        }
+    } while (0);
+    return ret;
+}
+#endif
+
 static int32_t HksCopyExtCertInfosAndCntToBlob(const struct HksExtCertInfo *srcCerts, uint32_t cnt,
     struct HksBlob *destBlob)
 {

@@ -776,6 +776,40 @@ int32_t HksListAliasesPack(const struct HksParamSet *srcParamSet, struct HksBlob
     return HKS_SUCCESS;
 }
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HksSetCryptoExtensionPolicyPack(int32_t userId,
+    const struct HksCryptoExtPolicyParam *policies, uint32_t policyCount, struct HksBlob *destData)
+{
+    if (policyCount > HKS_CRYPTO_EXT_MAX_PER_USER) {
+        return HKS_ERROR_EXCEED_LIMIT;
+    }
+    uint32_t total = sizeof(uint32_t) + sizeof(uint32_t);   // userId + policyCount
+    for (uint32_t i = 0; i < policyCount; ++i) {
+        total += sizeof(policies[i].bundleName.size) + ALIGN_SIZE(policies[i].bundleName.size);
+        total += sizeof(policies[i].abilityName.size) + ALIGN_SIZE(policies[i].abilityName.size);
+    }
+    destData->size = total;
+    destData->data = (uint8_t *)HksMalloc(total);
+    HKS_IF_NULL_LOGE_RETURN(destData->data, HKS_ERROR_MALLOC_FAIL, "malloc inBlob fail")
+
+    uint32_t offset = 0;
+    int32_t ret = CopyUint32ToBuffer((uint32_t)userId, destData, &offset);
+    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "copy userId failed")
+
+    ret = CopyUint32ToBuffer(policyCount, destData, &offset);
+    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "copy policyCount failed")
+
+    for (uint32_t i = 0; i < policyCount; ++i) {
+        ret = CopyBlobToBuffer(&policies[i].bundleName, destData, &offset);
+        HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "copy bundleName failed")
+
+        ret = CopyBlobToBuffer(&policies[i].abilityName, destData, &offset);
+        HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "copy abilityName failed")
+    }
+    return HKS_SUCCESS;
+}
+#endif
+
 int32_t HksListAliasesUnpackFromService(const struct HksBlob *srcBlob, struct HksKeyAliasSet **destData)
 {
     HKS_IF_TRUE_RETURN(srcBlob->size == 0, HKS_SUCCESS)

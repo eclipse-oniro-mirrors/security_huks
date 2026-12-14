@@ -28,6 +28,10 @@ int32_t SystemApiPermissionCheck(int callerUserId);
 
 int32_t HksCheckAcrossAccountsPermission(const struct HksParamSet *paramSet, int32_t callerUserId);
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HksCheckEnterpriseAuthCaller(void);
+#endif
+
 #ifdef HKS_UKEY_EXTENSION_CRYPTO
 int32_t HksCheckUkeyPermission(const char *permission);
 

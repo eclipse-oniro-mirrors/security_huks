@@ -89,6 +89,18 @@ int32_t SensitivePermissionCheck(const char *permission)
     return HKS_ERROR_NO_PERMISSION;
 }
 
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+int32_t HksCheckEnterpriseAuthCaller(void)
+{
+    auto callingUid = HksGetEffectiveCallingUid();
+    if (callingUid == ENTERPRISE_AUTH_UID) {
+        return HKS_SUCCESS;
+    }
+    HKS_LOG_E("caller %" LOG_PUBLIC "u is not enterprise auth sa", callingUid);
+    return HKS_ERROR_NO_PERMISSION;
+}
+#endif
+
 #ifdef HKS_UKEY_EXTENSION_CRYPTO
 int32_t CheckUkeyAuthPinType(void)
 {
