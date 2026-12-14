@@ -102,6 +102,10 @@ private:
         const std::string &providerName, const CppParamSet &paramSet, std::string jsonStr);
     // ProviderInfo, connectionInfo
     OHOS::SafeMap<ProviderInfo, std::shared_ptr<HksExtAbilityConnectInfo>> m_providerMap{};
+    // Lock hierarchy: m_registerMutex > m_providerIndexMutex.
+    // m_registerMutex must always be acquired before m_providerIndexMutex if both are needed
+    // (e.g. OnUnRegisterProvider holds m_registerMutex and calls UnregisterAllUiExtensionsByProviderInfo
+    // which acquires m_providerIndexMutex). Never acquire them in reverse order, or deadlock will occur.
     std::mutex m_registerMutex{};
     // ProviderIndexKey, abilityInfo (abilityName + abilityType)
     OHOS::SafeMap<ProviderIndexKey, CppAbilityInfo> m_providerIndexMap{};

@@ -76,7 +76,7 @@ HksBlob StringToBlob(const std::string &inStr)
     blob.size = inStr.size();
     blob.data = static_cast<uint8_t*>(HksMalloc(blob.size));
     if (blob.data != nullptr) {
-        if (memcpy_s(blob.data, blob.size, inStr.data(), blob.size) != EOK) {
+        if (memcpy_s(blob.data, blob.size, inStr.data(), inStr.size()) != EOK) {
             HKS_LOG_E("memcpy_s failed in StringToBlob");
             HKS_FREE(blob.data);
             blob.data = nullptr;
@@ -280,6 +280,7 @@ void HksExtRecordErrInfo(HksExternalErrorInfoIdl &errorInfo, struct HksExternalE
     if (errorInfo.errorDesc == HKS_DEFAULT_ERROR_DESC) {
         errorInfo.errorDesc = "";
         errorInfo.errVal = 0;
+        errorInfo.hasErrorInfo = false;
     }
     HKS_IF_TRUE_EXCU(errorInfo.hasErrorInfo && errInfo != nullptr,
         *errInfo = HksCreateExternalErrorInfoWithFlag(errorInfo.errVal,

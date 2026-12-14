@@ -267,16 +267,16 @@ int32_t HksRemoteHandleManager::RemoteVerifyPin(const HksProcessInfo &processInf
     HksExternalErrorInfoIdl errorInfo = {HKS_ERROR_EXT_JS_METHOD_ERROR, "", false};
     auto ipccode = proxy->AuthUkeyPin(handle, paramSet, errorInfo, authOutParam.outStatus, authOutParam.retryCount);
     HKS_IF_TRUE_LOGE_RETURN(ipccode != ERR_OK, HKS_ERROR_IPC_MSG_FAIL, "remote ipc failed: %" LOG_PUBLIC "d", ipccode)
-    ret = ConvertExtensionToHksErrorCode(errorInfo.errVal, g_authPinErrCodeMapping);
+    int32_t authRet = ConvertExtensionToHksErrorCode(errorInfo.errVal, g_authPinErrCodeMapping);
     HksExtRecordErrInfo(errorInfo, errInfo);
     
-    ClearMapByHandle(ret, handle);
-    if (ret == HUKS_ERR_CODE_PIN_CODE_ERROR || ret == HUKS_ERR_CODE_PIN_LOCKED) {
-        HKS_LOG_E("AuthUkeyPin failed: %" LOG_PUBLIC "d", ret);
-        return ret;
+    ClearMapByHandle(authRet, handle);
+    if (authRet == HUKS_ERR_CODE_PIN_CODE_ERROR || authRet == HUKS_ERR_CODE_PIN_LOCKED) {
+        HKS_LOG_E("AuthUkeyPin failed: %" LOG_PUBLIC "d", authRet);
+        return authRet;
     }
-    HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "Remote verify pin failed: %" LOG_PUBLIC "d", ret)
-    return ret;
+    HKS_IF_NOT_SUCC_LOGE_RETURN(authRet, authRet, "Remote verify pin failed: %" LOG_PUBLIC "d", authRet)
+    return authRet;
 }
 
 int32_t HksRemoteHandleManager::RemoteVerifyPinStatus(const HksProcessInfo &processInfo,

@@ -50,8 +50,15 @@ struct HksBlob DeepCopyBlob(const struct HksBlob &src, int32_t *errOut)
         *errOut = HKS_ERROR_MALLOC_FAIL;
         return dst;
     }
-    (void)memcpy_s(dst.data, src.size, src.data, src.size);
     dst.size = src.size;
+    if (memcpy_s(dst.data, dst.size, src.data, src.size) != EOK) {
+        HKS_LOG_E("memcpy_s failed in DeepCopyBlob");
+        HKS_FREE(dst.data);
+        dst.data = nullptr;
+        dst.size = 0;
+        *errOut = HKS_ERROR_INSUFFICIENT_MEMORY;
+        return dst;
+    }
     return dst;
 }
 } // namespace
@@ -219,8 +226,11 @@ void HksUkeyAsyncTask::OnDone(int32_t ret)
     if ((msgCode_ == HKS_MSG_INIT) && (ret == HKS_SUCCESS) && (outDataRaw_ != nullptr)
         && (outSize_ >= sizeof(uint64_t))) {
         uint64_t handle = 0;
-        (void)memcpy_s(&handle, sizeof(handle), outDataRaw_, sizeof(uint64_t));
-        RegisterHandleRouting(handle, routingKey_, clientStub_);
+        if (memcpy_s(&handle, sizeof(handle), outDataRaw_, sizeof(uint64_t)) != EOK) {
+            HKS_LOG_E("memcpy_s handle failed in OnDone");
+        } else {
+            RegisterHandleRouting(handle, routingKey_, clientStub_);
+        }
     }
     if ((msgCode_ == HKS_MSG_FINISH || msgCode_ == HKS_MSG_ABORT) && handleAtSubmit_ != 0) {
         UnregisterHandleRouting(handleAtSubmit_, clientStub_);

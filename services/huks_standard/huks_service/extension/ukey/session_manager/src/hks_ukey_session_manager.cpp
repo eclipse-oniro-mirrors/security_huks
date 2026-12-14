@@ -53,7 +53,7 @@ void HksSessionManager::ReleaseInstance()
 
 static bool GenerateRand(uint8_t *buf, size_t len)
 {
-    FILE *randfp = fopen("/dev/random", "rb");
+    FILE *randfp = fopen("/dev/urandom", "rb");
     HKS_IF_TRUE_LOGE_RETURN(randfp == nullptr, false, "fopen file failed")
 
     size_t readLen = fread(buf, sizeof(uint8_t), len, randfp);

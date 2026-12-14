@@ -69,6 +69,8 @@ int32_t VerifyCallerAndAdjustUidParam(const HksProcessInfo &processInfo, const C
 {
     auto uidParam = paramSet.GetParam<HKS_EXT_CRYPTO_TAG_UID>();
     if (uidParam.first != HKS_SUCCESS) {
+        // No UID tag: caller operates on its own uid. Inject processInfo.uidInt so the
+        // downstream Provider receives a uid.
         std::vector<HksParam> params = {
             { .tag = HKS_EXT_CRYPTO_TAG_UID, .int32Param = static_cast<int32_t>(processInfo.uidInt)}
         };
@@ -76,6 +78,17 @@ int32_t VerifyCallerAndAdjustUidParam(const HksProcessInfo &processInfo, const C
         HKS_IF_NULL_LOGE_RETURN(newParamSet.GetParamSet(), HKS_ERROR_NULL_POINTER, "new paramset fail.")
         return HKS_SUCCESS;
     }
+    // UID tag present: caller wants to operate on a different uid (e.g. SA acting on behalf
+    // of another user). Require system-app identity.
+    //
+    // Cross-user safety is enforced by three mechanisms downstream:
+    //   1. GetEffectiveUserId uses processInfo.uidInt (the caller's own uid) to derive
+    //      the target userId, so the Provider is always located under the caller's user.
+    //   2. uidIndexToHandle_ is keyed by processInfo.uidInt, so a handle created by
+    //      caller A cannot be looked up with a different uid.
+    //   3. ParseAndValidateIndex rejects uid mismatches with HKS_ERROR_NOT_EXIST.
+    // The passed-in uid only reaches the Provider as a parameter; it does not affect
+    // HUKS-side resource isolation.
     HKS_IF_NOT_TRUE_LOGE_RETURN(HksIsCallerSystemApp(&processInfo), HKS_ERROR_UKEY_NOT_SYSTEM_APP,
         "VerifyCallerAndAdjustUidParam: not system hap, check permission failed.")
     newParamSet = CppParamSet(paramSet);
