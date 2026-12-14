@@ -37,6 +37,12 @@ void ExtensionPluginMgrTest::TearDownTestCase(void) {
 void ExtensionPluginMgrTest::SetUp() {
     HuksPluginLoader::ReleaseInstance();
     HuksPluginLifeCycleMgr::ReleaseInstance();
+#ifdef HKS_FIRST_UNLOCK_CRYPTO_ABILITY_ALLOWLIST
+    auto mgr = HuksPluginLifeCycleMgr::GetInstanceWrapper();
+    if (mgr) {
+        (void)mgr->SetCryptoExtPolicy(0, {{"com.huawei.extensionhap.test", "TestAbility"}});
+    }
+#endif
 }
 
 void ExtensionPluginMgrTest::TearDown() {
