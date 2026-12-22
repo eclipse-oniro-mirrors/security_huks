@@ -1394,4 +1394,39 @@ HWTEST_F(HksClientIpcSerializationTest, HksClientIpcSerializationTest057, TestSi
     ret = HksEncapsulateUnpackFromService(&srcBlob, &encapResult);
     EXPECT_EQ(ret, HKS_ERROR_INVALID_ARGUMENT);
 }
+
+/**
+ * @tc.name: HksClientIpcSerializationTest.HksClientIpcSerializationTest058
+ * @tc.desc: tdd HksGetKeyInfoListUnpackFromService, alias dest buffer smaller than alias size,
+ *           memcpy_s fails and returns HKS_ERROR_INSUFFICIENT_MEMORY
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksClientIpcSerializationTest, HksClientIpcSerializationTest058, TestSize.Level0)
+{
+    HKS_LOG_I("enter HksClientIpcSerializationTest058");
+
+    // Buffer layout: [4B count=1][4B aliasSize=8][8B alias data] = 16 bytes (8 is already 4-aligned)
+    const uint32_t aliasSize = 8;
+    const uint32_t srcBlobSize = sizeof(uint32_t) + sizeof(uint32_t) + aliasSize; // 4 + 4 + 8 = 16
+    uint8_t srcData[srcBlobSize];
+    (void)memset_s(srcData, srcBlobSize, 0xAA, srcBlobSize);
+
+    // Write count = 1 at offset 0
+    uint32_t count = 1;
+    (void)memcpy_s(srcData, sizeof(uint32_t), &count, sizeof(uint32_t));
+    // Write aliasSize = 8 at offset 4
+    (void)memcpy_s(srcData + sizeof(uint32_t), sizeof(uint32_t), &aliasSize, sizeof(uint32_t));
+
+    struct HksBlob srcBlob = { .size = srcBlobSize, .data = srcData };
+
+    // keyInfoList[0].alias.data points to a 4-byte buffer (smaller than aliasSize=8)
+    uint8_t aliasBuf[4] = { 0 };
+    struct HksKeyInfo keyInfo = { 0 };
+    keyInfo.alias.data = aliasBuf;
+    keyInfo.alias.size = sizeof(aliasBuf); // 4 < 8 → memcpy_s will fail
+
+    uint32_t listCount = 1;
+    int32_t ret = HksGetKeyInfoListUnpackFromService(&srcBlob, &listCount, &keyInfo);
+    EXPECT_EQ(ret, HKS_ERROR_INSUFFICIENT_MEMORY);
+}
 }

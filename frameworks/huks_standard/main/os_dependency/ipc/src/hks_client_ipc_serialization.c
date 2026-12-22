@@ -444,7 +444,7 @@ int32_t HksGetKeyInfoListUnpackFromService(const struct HksBlob *srcData, uint32
         HKS_IF_NOT_SUCC_LOGE_RETURN(ret, ret, "get alias failed")
 
         HKS_IF_NOT_EOK_LOGE_RETURN(memcpy_s(keyInfoList[i].alias.data, keyInfoList[i].alias.size, alias.data,
-            alias.size), ret, "memcpy alias failed")
+            alias.size), HKS_ERROR_INSUFFICIENT_MEMORY, "memcpy alias failed")
         keyInfoList[i].alias.size = alias.size;
 
         ret = GetParamSetFromBuffer(&paramSet, srcData, &offset);
