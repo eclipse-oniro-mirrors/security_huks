@@ -1421,7 +1421,7 @@ HWTEST_F(HksClientIpcSerializationTest, HksClientIpcSerializationTest058, TestSi
 
     // keyInfoList[0].alias.data points to a 4-byte buffer (smaller than aliasSize=8)
     uint8_t aliasBuf[4] = { 0 };
-    struct HksKeyInfo keyInfo = { 0 };
+    struct HksKeyInfo keyInfo = { { 0, nullptr}, nullptr };
     keyInfo.alias.data = aliasBuf;
     keyInfo.alias.size = sizeof(aliasBuf); // 4 < 8 → memcpy_s will fail
 
