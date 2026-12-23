@@ -244,7 +244,7 @@ void HksDcmCallback(DcmAnonymousResponse *response)
     int32_t hksErrorCode = HKS_SUCCESS;
     if (response->errCode != DCM_SUCCESS) {
         HksReport(__func__, nullptr, nullptr, response->errCode);
-        hksErrorCode = MapDcmErrorCodeToHuks(response);
+        hksErrorCode = HUKS_ERR_CODE_EXTERNAL_ERROR;
     }
     HKS_LOG_I("dcm callback requestId %" LOG_PUBLIC PRIu64, response->requestId);
     std::lock_guard<std::mutex> lockGuard(g_instancesList.GetMutex());

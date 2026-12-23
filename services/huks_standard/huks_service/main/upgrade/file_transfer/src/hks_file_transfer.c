@@ -93,14 +93,19 @@ static int32_t ConstructNewFilePath(const char *alias, const struct HksUpgradeFi
 
         ret = HksGetFileInfo(&storeMaterial, &fileInfo);
         HKS_IF_NOT_SUCC_LOGE_BREAK(ret, "get file info failed.")
-        *newPath = (char *)HksMalloc(strlen(fileInfo.mainPath.path) + 1);
+        size_t pathLen = strlen(fileInfo.mainPath.path);
+        *newPath = (char *)HksMalloc(pathLen + 1);
         if (*newPath == NULL) {
             HKS_LOG_E("malloc newPath->data failed.");
             ret = HKS_ERROR_MALLOC_FAIL;
             break;
         }
-        (void)memcpy_s(*newPath, strlen(fileInfo.mainPath.path),
-            fileInfo.mainPath.path, strlen(fileInfo.mainPath.path));
+        if (memcpy_s(*newPath, pathLen + 1, fileInfo.mainPath.path, pathLen + 1) != EOK) {
+            HKS_LOG_E("copy newPath failed.");
+            ret = HKS_ERROR_INSUFFICIENT_MEMORY;
+            break;
+        }
+        (*newPath)[pathLen] = '\0';
     } while (false);
     FileInfoFree(&fileInfo);
     HKS_FREE(storeMaterial.userIdPath);
@@ -219,7 +224,7 @@ static int ProcessFileUpgrade(const char *filePath, const struct stat *st, int t
     HKS_FREE(path);
     HKS_FREE(alias);
     HKS_FREE(anonymousKeyAlias);
-    HKS_FREE_BLOB(fileContent);
+    HKS_MEMSET_FREE_BLOB(fileContent);
 
     // continue to traverse files
     return 0;

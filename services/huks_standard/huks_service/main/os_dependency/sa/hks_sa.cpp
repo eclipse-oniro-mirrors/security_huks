@@ -382,7 +382,7 @@ static void ProcessRemoteRequest(uint32_t code, MessageParcel &data, MessageParc
         }
     } while (0);
 
-    HKS_FREE_BLOB(srcData);
+    HKS_MEMSET_FREE_BLOB(srcData);
     HKS_IF_NOT_SUCC_LOGE_RETURN(ret, HksSendResponse(reinterpret_cast<const uint8_t *>(&reply), ret, nullptr),
         "handle ipc msg failed!")
 }
