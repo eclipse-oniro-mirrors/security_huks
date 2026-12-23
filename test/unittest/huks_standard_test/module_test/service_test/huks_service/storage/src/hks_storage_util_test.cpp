@@ -582,4 +582,29 @@ HWTEST_F(HksStorageUtilTest, HksStorageUtilTest024, TestSize.Level0)
     int32_t ret = HksGetFileInfo(&material, &fileInfo);
     ASSERT_EQ(HKS_ERROR_INVALID_ARGUMENT, ret);
 }
+
+/**
+ * @tc.name: HksStorageUtilTest.HksStorageUtilTest025
+ * @tc.desc: test AnonymizeKeyAlias rejects empty/NULL key alias and keeps valid alias behavior
+ * @tc.type: FUNC
+ */
+HWTEST_F(HksStorageUtilTest, HksStorageUtilTest025, TestSize.Level0)
+{
+    HKS_LOG_I("enter HksStorageUtilTest025");
+    char *anonymousKeyAlias = NULL;
+    int32_t ret = AnonymizeKeyAlias("", &anonymousKeyAlias);
+    ASSERT_EQ(HKS_ERROR_INVALID_ARGUMENT, ret);
+    ret = AnonymizeKeyAlias(NULL, &anonymousKeyAlias);
+    ASSERT_EQ(HKS_ERROR_INVALID_ARGUMENT, ret);
+    ret = AnonymizeKeyAlias("mykey", &anonymousKeyAlias);
+    ASSERT_EQ(HKS_SUCCESS, ret);
+    ASSERT_NE(nullptr, anonymousKeyAlias);
+    ASSERT_EQ(0, strcmp(anonymousKeyAlias, "m*y"));
+    HKS_FREE(anonymousKeyAlias);
+    ret = AnonymizeKeyAlias("a", &anonymousKeyAlias);
+    ASSERT_EQ(HKS_SUCCESS, ret);
+    ASSERT_NE(nullptr, anonymousKeyAlias);
+    ASSERT_EQ(0, strcmp(anonymousKeyAlias, "a"));
+    HKS_FREE(anonymousKeyAlias);
+}
 }
