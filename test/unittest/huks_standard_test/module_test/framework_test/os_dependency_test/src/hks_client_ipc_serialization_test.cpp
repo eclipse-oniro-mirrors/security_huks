@@ -21,6 +21,7 @@
 #include "hks_mem.h"
 #include "hks_param.h"
 #include "hks_template.h"
+#include <securec.h>
 
 using namespace testing::ext;
 namespace Unittest::HksClientIpcSerializationTest {
